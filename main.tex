@@ -1,0 +1,2137 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{mathrsfs}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\numberwithin{equation}{section}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{hypothesis}[theorem]{Hypothesis}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\CC}{\mathbb{C}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\AAone}{\mathbb{A}^1}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\KK}{\mathcal{K}}
+\newcommand{\BB}{\mathcal{B}}
+\newcommand{\GG}{\mathcal{G}}
+\newcommand{\PrePer}{\operatorname{PrePer}}
+\newcommand{\Disc}{\operatorname{Disc}}
+\newcommand{\rad}{\operatorname{rad}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\hcrit}{h_{\mathrm{crit}}}
+\newcommand{\hcoef}{h_{\mathrm{coef}}}
+\newcommand{\lcrit}[1]{\lambda_{\mathrm{crit},#1}}
+\newcommand{\hhat}{\hat{h}}
+\newcommand{\lhat}{\hat{\lambda}}
+
+\title[Degree-Uniform Boundedness for All Polynomials]{%
+  Degree-Uniform Boundedness and Dynamical Lang Bounds for All Polynomials from Vojta's Conjecture}
+
+\author{Minh Khoa Pham}
+\address{Independent researcher}
+\date{December 20, 2026}
+
+\subjclass[2020]{Primary 37P30; Secondary 11G50, 37P05, 11J97}
+\keywords{Morton--Silverman conjecture, uniform boundedness, dynamical Lang conjecture,
+  polynomials, Berkovich potential theory, Vojta's conjecture, $abcd$-conjecture}
+
+\begin{document}
+
+\begin{abstract}
+Assuming Vojta's bounded-degree truncated height conjecture on projective hyperplanes,
+we prove the full degree-uniform Morton--Silverman conjecture and a degree-uniform
+Dynamical Lang lower bound for \emph{all} polynomials $f \in K[z]$ of degree $d \ge 2$
+over number fields $K$ of bounded degree $[K:\QQ] \le D$: there exist constants
+$B(d,D) \ge 1$ and $\kappa_1(d,D) > 0$ depending only on $d$ and $D$ such that
+$\#\PrePer(f,K) \le B(d,D)$ and every non-preperiodic point $P \in K \setminus \PrePer(f,K)$
+satisfies $\hhat_f(P) \ge \kappa_1(d,D)\max\{1, \hcrit(f)\}$.
+
+In earlier work~\cite{Pham2026UnicriticalVojta}, we established these degree-uniform
+bounds for unicritical polynomials $z^d + c$ and reduced the general polynomial case to
+an open dynamical depth-equidistribution hypothesis~$\mathrm{(DP)}$ together with
+degree-uniform versions of the critical-height concentration and adelic-goodness inputs
+of Looper~\cite{Looper2021}. The present paper resolves all remaining obstructions
+unconditionally. First, we prove an \emph{unconditional} Depth-Equidistribution and
+Merger-LSC Energy Theorem for arbitrary degree-$d$ polynomials at every depth
+$m_0 \ge 1$: combining a critical-point-safe Berkovich Lyapunov--Schwarz bound
+($\mu_v\{Y_{m_0} \ge \frac{1}{2}m_0 g_v\} \ge \frac{1}{2d-3}$), a four-line proof of
+merger-equivalence for arbitrary balanced $m_0$-structures, an open quadruple-mass
+functional $Q(\Sigma, \vec{k})$ that bypasses disk mergers, and an exact closed-form
+Frostman energy identity
+$\psi(\Sigma,\vec{k}) = \sum_B K_B^2/d_B - \sum_{B,B'} K_B K_{B'} r_{B,B'}$.
+This energy formula simultaneously proves lower semicontinuity across disk mergers
+(repairing a continuity imprecision in~\cite[p.~18]{Looper2021}, which we exhibit to fail
+with explicit jump $\Delta\psi = \frac{2}{9}$ at $d=3$) and yields an exact ultrametric
+tree-integral decomposition giving the explicit, compactness-free quadratic deficit
+$\psi(\Sigma, \vec{k}) \ge \sum_B (K_B - L_B)^2 / d_B$.
+Second, we supply a complete, gap-free proof of degree-uniform critical-height
+concentration and adelic goodness for all polynomials, repairing three upstream gaps in
+the proof of~\cite[Proposition~4.1]{Looper2021}---most notably replacing the
+non-$K$-rational preimage set $U \subset f^{-4}(T')$ by direct clustering of
+$T' \subset K$ via $t \in f^{-4}(f^4(t))$.
+Finally, we certify all core algebraic inequalities in pure core Lean~4.33.1
+(15~main theorems, zero \texttt{sorry}) and verify the analytic trees, merger jumps, and
+Vojta budgets across 126,599 exact rational checks.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+
+% ============================================================================
+\section{Introduction}\label{sec:intro}
+% ============================================================================
+
+\subsection{Background and Motivation}
+Let $K$ be a number field and let $\phi : \PP^N \to \PP^N$ be a morphism of degree
+$d \ge 2$ defined over $K$. The \emph{Uniform Boundedness Conjecture} of Morton and
+Silverman~\cite{MortonSilverman1994} predicts that the cardinality of the set of
+$K$-rational preperiodic points $\PrePer(\phi, K)$ is bounded by a constant
+$B(N, d, D)$ depending only on the dimension $N$, the degree $d$, and the degree bound
+$D \ge [K:\QQ]$, independent of both the map $\phi$ and the specific field $K$.
+A closely related conjecture of Silverman~\cite[Conjecture~4.98]{Silverman2007}---the
+\emph{Dynamical Lang Conjecture}---predicts a uniform lower bound
+$\hhat_\phi(P) \ge \kappa(N, d, D)\max\{1, h_{\mathcal{M}_d}(\phi)\}$ for every
+non-preperiodic point $P \in \PP^N(K)$ in terms of a moduli height on the space of
+conjugacy classes of degree-$d$ morphisms.
+
+In dimension $N = 1$ for polynomials $f \in K[z]$ of degree $d \ge 2$, major conditional
+progress was obtained by Looper~\cite{Looper2019Inv,Looper2021}. Assuming the
+$abcd$-conjecture (a specialization of Vojta's truncated height conjecture on projective
+hyperplanes) over a \emph{fixed} number field $K$, Looper~\cite{Looper2021} established
+bounds $\#\PrePer(f, K) \le B(d, K)$ and
+$\hhat_f(P) \ge \kappa(d, K)\max\{1, \hcrit(f)\}$ depending on $d$ and on the specific
+field $K$, where $\hcrit(f)$ is the critical height of $f$ (which is commensurate with
+the moduli height $h_{\mathcal{M}_d}(f)$ by Ingram~\cite{Ingram2018}). Subsequent works
+of Doyle--Hindes~\cite{DoyleHindes2024} (for unicritical polynomials over $abc$-fields)
+and Zhang~\cite{Zhang2026} (unconditionally for unicritical $z^d + c$ with $d \ge 4$,
+and $d = 3$ when $\QQ(\sqrt{-3}) \not\subset K$) likewise establish bounds depending on
+the fixed field $K$. In a complementary direction using explicit small-constant $3$-term
+$\PP^1$ spectral height inequalities, the author~\cite{Pham2026Unicritical} obtained
+complete rational classifications of $\PrePer(z^d+c, \QQ)$ for even $d \ge 8$ and
+explicit tower-free bounds for even $d \ge 8D$ in the regime
+$h(c) > 12.49\, d_K + O_{d,D}(1)$, while demonstrating that $3$-term $\PP^1$ height
+methods cannot cross the discriminant barrier $d_K$ over varying quadratic fields.
+
+In~\cite{Pham2026UnicriticalVojta}, the author bridged the gap from fixed-$K$ uniformity
+$B(d, K)$ to true \emph{degree-uniform} bounds $B(d, D)$ and $\kappa(d, D)$ for all
+unicritical polynomials $f(z) = z^d + c$ ($d \ge 2$) under Vojta's bounded-degree
+truncated height conjecture on projective hyperplanes (Conjecture~\ref{conj:vojta}
+below). The core difficulty in moving from fixed $K$ to varying $[K:\QQ] \le D$ is an
+unconditional discriminant obstruction~\cite[Theorem~1.5]{Pham2026UnicriticalVojta}: any
+varying-field $abcd$-inequality must carry a root-discriminant term at least
+$(1-\varepsilon)d_K - O(1)$, which blocks fixed-depth cross-ratio arguments at ramified
+bad places (such as $z^2 - 1/q$ over $\QQ(\sqrt{q})$). For unicritical maps, this
+obstruction was overcome by combining descent to the dynamically generated field
+$\QQ(c, T)$ with level-$m$ disk depth amplification, exploiting the completely symmetric
+$d$-ary tree of $E_m = f^{-m}(E)$ at tame bad places.
+
+For a \emph{general} polynomial $f \in K[z]$ of degree $d \ge 2$, however, critical
+points can escape at arbitrarily unequal rates. As shown in~\cite[Example~7.3]{Pham2026UnicriticalVojta}
+for $f(z) = z^3 + A z^2$ ($|A|_v > 1$, $v \nmid 6$), the fixed critical point $0$ traps a
+forward-invariant subdisk $D(0, |A|_v^{-1})$ inside a single component of $E_m$ for every
+$m \ge 1$, hosting infinitely many preperiodic points at mutual distance only $e^{-g_v}$.
+Naive component counting therefore fails completely: proving degree-uniform boundedness
+for general polynomials was left open in~\cite[\S7]{Pham2026UnicriticalVojta}, reduced to
+an explicit dynamical depth-equidistribution hypothesis~$\mathrm{(DP)}$ and to repairing
+an upstream product-formula gap identified in~\cite[Proposition~4.1]{Looper2021}.
+
+The purpose of the present paper is to resolve both problems unconditionally and thereby
+establish the full degree-uniform Morton--Silverman and Dynamical Lang conjectures for
+\emph{all} polynomials $f \in K[z]$ of degree $d \ge 2$ over number fields of degree
+$[K:\QQ] \le D$ from Vojta's conjecture.
+
+\subsection{Main Results}
+We state Vojta's bounded-degree truncated height conjecture~\cite[Conjecture~2.3]{Vojta1998}
+specialized to projective hyperplanes $H \subset \PP^{n-1}$ over $\QQ$ in the exact form
+used in~\cite[Conjecture~1.1]{Pham2026UnicriticalVojta}.
+
+\begin{conjecture}[Vojta's bounded-degree truncated height conjecture on hyperplanes]\label{conj:vojta}
+For every integer $n \ge 3$, every degree bound $D \ge 1$, and every rational
+$\varepsilon \in (0, 1)$, there exist a proper Zariski-closed subset
+$Z = Z_{n,D,\varepsilon} \subsetneq H := \{Z_1 + \cdots + Z_n = 0\} \subset \PP^{n-1}$
+defined over $\QQ$ and a constant $C = C(n, D, \varepsilon) > 0$ such that for every
+point $P \in (H \setminus Z)(\overline{\QQ})$ with nonzero coordinates and field of
+definition $F = \QQ(P)$ satisfying $[F:\QQ] \le D$,
+\begin{equation}\label{eq:vojta-star-prime}
+  h(P) \le (1 + \varepsilon)\bigl(\rad_F(P) + d_F\bigr) + C,
+\end{equation}
+where $h(P)$ is the absolute logarithmic Weil height, $\rad_F(P)$ is the normalized
+truncated contact count with $\Delta = \sum_{i=1}^n [Z_i = 0]$, and
+$d_F = \frac{\log|\Disc(F)|}{[F:\QQ]}$ is the normalized logarithmic root discriminant.
+\end{conjecture}
+
+Our first two main results establish degree-uniform Morton--Silverman and Dynamical Lang
+bounds for all polynomials of degree $d \ge 2$.
+
+\begin{theorem}[Degree-uniform Morton--Silverman for all polynomials]\label{thm:main-ub}
+Assume Conjecture~\ref{conj:vojta}. For every integer $d \ge 2$ and every integer
+$D \ge 1$, there exists a constant $B = B(d, D) \ge 1$ such that for every number field
+$K$ with $[K:\QQ] \le D$ and every polynomial $f \in K[z]$ of degree $d$,
+\[
+  \#\PrePer(f, K) \le B(d, D).
+\]
+\end{theorem}
+
+\begin{theorem}[Degree-uniform Dynamical Lang for all polynomials]\label{thm:main-lang}
+Assume Conjecture~\ref{conj:vojta}. For every integer $d \ge 2$ and every integer
+$D \ge 1$, there exist constants $\kappa = \kappa(d, D) > 0$ and $B' = B'(d, D) \ge 1$
+such that for every number field $K$ with $[K:\QQ] \le D$, every polynomial $f \in K[z]$
+of degree $d$, and every finite subset $T \subset K$ satisfying
+\begin{equation}\label{eq:lang-avg}
+  \frac{1}{|T|}\sum_{t \in T} \hhat_f(t) \le \kappa \max\{1, \hcrit(f)\},
+\end{equation}
+one has $|T| \le B'(d, D)$. In particular, setting
+$\kappa_1(d, D) := d^{-B'(d, D)}\kappa(d, D) > 0$, every non-preperiodic point
+$P \in K \setminus \PrePer(f, K)$ satisfies
+\begin{equation}\label{eq:lang-pt}
+  \hhat_f(P) \ge \kappa_1(d, D)\max\{1, \hcrit(f)\}.
+\end{equation}
+Consequently, by Ingram's moduli-height equivalence~\cite[Theorem~1]{Ingram2018}, there
+exists $\kappa_{\mathcal{M}}(d, D) > 0$ such that
+$\hhat_f(P) \ge \kappa_{\mathcal{M}}(d, D)\max\{1, h_{\mathcal{M}_d}(f)\}$ for all
+$P \in K \setminus \PrePer(f, K)$.
+\end{theorem}
+
+The dynamical heart of this paper---which is completely \emph{unconditional} and
+independent of Vojta's conjecture---is the following theorem resolving
+Hypothesis~$\mathrm{(DP)}$ of~\cite[Hypothesis~7.1]{Pham2026UnicriticalVojta} in full
+generality (both for preperiodic sets and for sets of small average canonical height),
+while simultaneously proving an exact Frostman energy decomposition and repairing the
+merger-continuity imprecision of~\cite[p.~18]{Looper2021}.
+
+\begin{theorem}[Unconditional Depth-Equidistribution $\mathrm{(DP)}$ and Merger-LSC Energy Theorem]\label{thm:DP-energy}
+Let $d \ge 2$ and $m_0 \ge 1$ be integers, and set $M := d^{m_0}$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \emph{Exact energy identity and Merger-LSC.} For every balanced $m_0$-structure
+  $\Sigma = (r_{i,j}) \in W_{m_0} \subset [-M, 1]^{M^2}$ with distinct disk components
+  $B \in \BB(\Sigma)$ of multiplicities $d_B$ ($\sum_B d_B = M$), equilibrium weights
+  $L_B := d_B / M$, and every probability vector $\vec{k} \in K_{m_0}$ with disk masses
+  $K_B := \sum_{b_{m_0,i}=B} k_i$, the limiting normalized Frostman energy satisfies the
+  exact closed-form identity
+  \begin{equation}\label{eq:exact-psi}
+    \psi(\Sigma, \vec{k}) := \frac{I_{\vec{k}}(\Sigma)}{g_v}
+    = \sum_{B \in \BB(\Sigma)} \frac{K_B^2}{d_B}
+      - \sum_{B, B' \in \BB(\Sigma)} K_B K_{B'} r_{B, B'},
+  \end{equation}
+  and at every finite level $m \ge m_0$ in any $\Sigma$-mesh,
+  $\psi(\Sigma, \vec{k}) - I(\mu_{\vec{k},m})/g_v = d^{m_0 - m}\sum_B K_B^2/d_B \in [0, d^{m_0-m}]$.
+  Along any convergent sequence $(\Sigma^t, \vec{k}^t) \to (\Sigma, \vec{k})$ in
+  $W_{m_0} \times K_{m_0}$, the energy jumps downward across disk mergers by the exact
+  Cauchy--Schwarz deficit
+  \begin{equation}\label{eq:merger-jump}
+  \begin{split}
+    &\liminf_{t \to \infty} \psi(\Sigma^t, \vec{k}^t) - \psi(\Sigma, \vec{k}) \\
+    &\quad = \liminf_{t \to \infty} \sum_{B \in \BB(\Sigma)}
+      \Bigl(\sum_{B^t_a \subseteq B} \frac{(K^t_{B^t_a})^2}{d(B^t_a)}
+            - \frac{(K^t_B)^2}{d_B}\Bigr) \\
+    &\quad \ge 0.
+  \end{split}
+  \end{equation}
+  In particular, $\psi$ is \emph{lower semicontinuous} on $W_{m_0} \times K_{m_0}$, while
+  continuity fails strictly at every non-proportional disk merger.
+
+  \item \emph{Exact ultrametric tree-integral decomposition and explicit deficit.}
+  Setting $\delta_B := K_B - L_B$, $R_0 := \min_B r_{B,B}$, and letting $\mathcal{P}(t)$
+  be the partition of $\{B \in \BB(\Sigma) : r_{B,B} \le t\}$ into clusters under the
+  equivalence relation $r_{B,B'} \le t$, one has the exact decomposition
+  \begin{equation}\label{eq:tree-integral}
+  \begin{split}
+    \psi(\Sigma, \vec{k})
+    &= \sum_{B \in \BB(\Sigma)} \frac{(K_B - L_B)^2}{d_B} \\
+    &\quad + \int_{R_0}^{1} \sum_{C \in \mathcal{P}(t)}
+           \Bigl(\sum_{B \in C} (K_B - L_B)\Bigr)^2 dt \\
+    &\ge \sum_{B \in \BB(\Sigma)} \frac{(K_B - L_B)^2}{d_B}
+     \ge \frac{1}{M}\Bigl(\sum_{B \in \BB(\Sigma)} |K_B - L_B|\Bigr)^2.
+  \end{split}
+  \end{equation}
+
+  \item \emph{Global depth-$A$ cross-ratio equidistribution $\mathrm{(DP)}$.}
+  For every $d \ge 2$, $D \ge 1$, $A > 0$, and $\delta \in (0, 1)$, let
+  $m_0 := \max\{4, \lceil 2A \rceil + 2\}$ and
+  \begin{equation}\label{eq:tau-def}
+    \tau_0 := \frac{1}{2(2d - 3)\, d^{m_0 + 2}}, \qquad \tau := \frac{\tau_0}{2} > 0.
+  \end{equation}
+  There exist constants $N_{\mathrm{DP}} = N_{\mathrm{DP}}(d, D, A, \delta) \ge 4$ and
+  $\kappa_{\mathrm{DP}} = \kappa_{\mathrm{DP}}(d, D, A, \delta) > 0$ such that for every
+  number field $K$ with $[K:\QQ] \le D$, every monic centered polynomial $f \in K[z]$ of
+  degree $d$, and every finite subset $T \subset K$ satisfying $|T| \ge N_{\mathrm{DP}}$
+  and $\frac{1}{|T|}\sum_{t \in T}\hhat_f(t) \le \kappa_{\mathrm{DP}}\max\{1, \hcrit(f)\}$,
+  there exists a $\delta$-slice $\Sigma$ of bad places in $M_K^0 \setminus S_d$ such that
+  for every $v \in \Sigma$, at least $\tau |T|^4$ ordered quadruples
+  $(a, b, p, q) \in T^4$ of pairwise distinct points satisfy
+  \begin{equation}\label{eq:DP-gain}
+    \log\left|\frac{(a - p)(q - b)}{(p - q)(b - a)}\right|_v
+    > \Bigl(\frac{m_0}{2} - 1\Bigr)\lcrit{v}(f) \ge A\, \lcrit{v}(f),
+  \end{equation}
+  with $e^{(3/4)\lcrit{v}(f)} < |a - p|_v \le e^{\lcrit{v}(f)}$ (and hence
+  $N_v \le r_v \lcrit{v}(f)$). By Lemma~\ref{lem:monic-centered}, conjugation transfers~\eqref{eq:DP-gain}
+  immediately to arbitrary degree-$d$ polynomials $f \in K[z]$ (replacing $D$ by
+  $D_1 = (d-1)D$ and $\lcrit{v}(f)$ by $\lcrit{v}(g)$), establishing Hypothesis~$\mathrm{(DP)}$
+  of~\cite[Section~7]{Pham2026UnicriticalVojta} in full generality.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Independence from unrefereed Vojta preprints]\label{rem:openai}
+As in~\cite[Remark~1.4]{Pham2026UnicriticalVojta}, the recent preprint~\cite{OpenAIVojta2026}
+announces a proof of an effective form of Vojta's bounded-degree truncated height
+conjecture (Theorem~A there), which implies Conjecture~\ref{conj:vojta}. We state
+Theorems~\ref{thm:main-ub} and~\ref{thm:main-lang} conditionally on
+Conjecture~\ref{conj:vojta} so that the present paper stands completely on its own
+regardless of the peer review of~\cite{OpenAIVojta2026}, while Theorem~\ref{thm:DP-energy}
+and Propositions~\ref{prop:conc}--\ref{prop:good} are completely unconditional. Moreover,
+as noted in Remark~\ref{rem:kappa-freedom}, our proof is insensitive to the value of the
+coefficient $1+\varepsilon$ in~\eqref{eq:vojta-star-prime}: any uniform bound
+$h(P) \le \kappa_1 \rad_F(P) + \kappa_2 d_F + C(n, D)$ with $\kappa_1, \kappa_2$
+independent of $n$ suffices.
+\end{remark}
+
+\subsection{Key Ideas and Upstream Repairs}
+Four technical innovations make the passage from unicritical maps to arbitrary degree-$d$
+polynomials work cleanly and without gaps:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Exact monic centered reduction and local structure (Section~\ref{sec:diophantine}).}
+  Every degree-$d$ polynomial $f \in K[z]$ ($[K:\QQ] \le D$) conjugates over an extension
+  $L = K(a_d^{1/(d-1)})$ of degree $[L:\QQ] \le D_1 := (d-1)D$ to a \emph{monic centered}
+  polynomial $g(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in L[z]$ with the exact same
+  local escape rates $\lhat_w \circ \psi = \lhat_v$ and critical height $\hcrit(g) = \hcrit(f)$.
+  Using only the fact that the $d$ fixed points of $g$ sum to $0$ and the non-archimedean
+  maximum modulus principle, we give a 6-line proof that at every tame finite place
+  $v \in M_L^0 \setminus S_d$,
+  $\lcrit{v}(g) = g_v = \log M_v(g) := \max\{0, \max_{0 \le i \le d-2} \frac{\log|b_i|_v}{d-i}\}$,
+  improving Looper's~\cite[eq.~(117)]{Looper2021} bound $N_v \le d(d-1)r_v \lcrit{v}(g)$
+  to $N_v \le d\, r_v \lcrit{v}(g)$ and giving $h(z) \le \hhat_g(z) + \hcoef(g) + \log 2$
+  globally.
+
+  \item \emph{Gap-free repair of~\cite[Proposition~4.1]{Looper2021} (Section~\ref{sec:conc-good}).}
+  In~\cite[pp.~30--32]{Looper2021}, the proof of Proposition~4.1 applies the $M_K$-product
+  formula to a subset $U \subset f^{-4}(T')$ whose elements need not lie in $K$ or form a
+  Galois-invariant set; it also applies~\cite[Proposition~3.6]{Looper2021} pointwise to
+  all tame bad places outside $S_0$ without controlling places where $a_v(U)/g_v$ is large,
+  and bounds $|V_0|, |W_0|$ by $s$ rather than $s_0 = |M_K^\infty \cup S_d \cup \{v_0\}|$.
+  We repair all three gaps cleanly in Proposition~\ref{prop:conc}: instead of taking
+  $f^{-4}(T') \not\subset K$, we shrink $\kappa$ by $d^{-4}$ so that
+  $\lhat_v(f^4(t)) = d^4 \lhat_v(t) < \lcrit{v}(f)$ for every $t \in T' \subset K$,
+  and apply~\cite[Corollary~3.4 and Proposition~4.3]{Looper2019MathAnn} to
+  $\alpha = f^4(t)$ and $y = t \in f^{-4}(\alpha)$ around a fixed point $\beta_v \in \CC_v$.
+  Pigeonholing then extracts a subset $U \subseteq T' \subset K$ that stays
+  \emph{strictly inside $K$}, making the $M_K$-product formula completely rigorous;
+  a Markov split $B_{\mathrm{good}} \sqcup B_{\mathrm{exc}}$ controls tame bad places, and
+  an effective degree-uniform Northcott count handles bounded $\hcrit(f)$.
+
+  \item \emph{Critical-point-safe Berkovich Lyapunov--Schwarz and Merger-LSC Energy
+  Theorem (Section~\ref{sec:DP}).}
+  For any monic polynomial $f$ at a tame bad place $v$, the Berkovich seminorm
+  $Y_{m_0}(z) = \log[(f^{m_0})']_z$ satisfies $\int_{\KK_v} Y_{m_0}\, d\mu_v \ge m_0 g_v$
+  and $Y_{m_0} \le m_0(d-1)g_v$ on $\KK_v$, forcing
+  $\mu_v\{Y_{m_0} \ge \frac{1}{2}m_0 g_v\} \ge \frac{1}{2d-3}$.
+  On every Berkovich disk component $U = B(x_0, R)$ of $E_{m_0}$, the non-archimedean
+  maximum modulus principle yields
+  $[(f^{m_0})']_z \cdot R \le \max_{k \ge 1} |k|_v |c_k|_v R^k \le \sup_{U} |f^{m_0}(w) - f^{m_0}(x_0)|_v \le e^{g_v}$
+  \emph{unconditionally}, even when $U$ contains critical points of $f^{m_0}$.
+  Combining this with our exact energy formula~\eqref{eq:exact-psi} and ultrametric
+  tree-integral decomposition~\eqref{eq:tree-integral} yields both the Merger-LSC
+  compactness proof on $W^{\mathrm{dyn}}_{m_0}$ and the completely explicit,
+  compactness-free quadratic energy deficit
+  $\eta_0(d, m_0) = \frac{1}{64(2d-3)^2 d^{3m_0+4}} > 0$ on the open quadruple-mass
+  failure locus $Q(\Sigma, \vec{k}) \le \tau_0$.
+
+  \item \emph{Dynamically generated field descent for monic centered polynomials
+  (Section~\ref{sec:proofs}).}
+  Descending from $L$ to $L_0 := \QQ(b_{d-2}, \dots, b_0, T') \subseteq L$ keeps
+  $[L_0:\QQ] \le D_1 = (d-1)D$ while bounding the normalized root discriminant by
+  $d_{L_0} \le \Lambda_\mu(d, D_1)\hcrit(g) + C_3(d, D_1)$ with
+  $\Lambda_\mu(d, D_1) = D_1(D_1-1)\mu_d \lfloor \log_2 D_1 \rfloor$
+  ($\mu_d = d$ for preperiodic $T$, $\mu_d = \max\{d, 3\}$ for small-height $T'$).
+  Choosing depth $m_0 := 4\Lambda_\mu + 8$ gives cross-ratio gain
+  $A = \frac{m_0}{2} - 1 = 2\Lambda_\mu + 3$, dominating $(1+\varepsilon)d_{L_0}$ globally
+  and proving Theorems~\ref{thm:main-lang} and~\ref{thm:main-ub} in one unified stroke.
+\end{enumerate}
+
+\subsection{Organization}
+Section~\ref{sec:diophantine} fixes height conventions, recalls monotonicity of $\rad + d$
+and exceptional-set avoidance, and proves the monic centered reduction and local structure
+lemmas. Section~\ref{sec:conc-good} diagnoses the upstream gaps in~\cite[Proposition~4.1]{Looper2021}
+and proves degree-uniform critical-height concentration (Proposition~\ref{prop:conc}) and
+adelic goodness (Proposition~\ref{prop:good}). Section~\ref{sec:DP} proves
+Theorem~\ref{thm:DP-energy} in full (Steps~1--5). Section~\ref{sec:proofs} proves
+dynamically generated field descent and assembles the proofs of Theorems~\ref{thm:main-lang}
+and~\ref{thm:main-ub}. Section~\ref{sec:numerics} records parameter sizes, worked
+non-unicritical examples, and our companion Python (126,599 exact checks) and
+Lean~4.33.1 (15 main theorems, zero \texttt{sorry}) verification suites.
+
+
+% ============================================================================
+\section{Heights, Vojta's Inequality, and Monic Centered Reduction}\label{sec:diophantine}
+% ============================================================================
+
+\subsection{Places, Heights, and Degree-Uniform $abcd$}
+Let $K$ be a number field with places $M_K = M_K^0 \sqcup M_K^\infty$ (finite and
+archimedean). For each $v \in M_K$, normalize $|\cdot|_v$ on $K_v$ (and its unique
+extension to $\CC_v := \widehat{\overline{K}_v}$) so that it restricts to the standard
+absolute value on $\QQ$: $|p|_v = p^{-1}$ for $v \mid p$, and $|\cdot|_v = |\cdot|$ on
+$\RR$ for $v \in M_K^\infty$. Set $r_v := [K_v:\QQ_v]/[K:\QQ]$, so that
+$\sum_{v \mid w} r_v = r_w$ in any extension of number fields, $\sum_{v \in M_K^\infty} r_v = 1$,
+and $\sum_{v \in M_K} r_v \log|\alpha|_v = 0$ for every $\alpha \in K^\times$.
+For $v \in M_K^0$ corresponding to a prime ideal $\mathfrak{p} \subset \OO_K$ with residue
+field $\kappa_v$ and uniformizer $\pi_v$, set
+\[
+  N_v := \frac{\log \#\kappa_v}{[K:\QQ]} = r_v \log|\pi_v^{-1}|_v,
+\]
+and set $N_v := 0$ for $v \in M_K^\infty$. For $d \ge 2$, let $S_d \subset M_K^0$ denote
+the set of finite places of $K$ whose residue characteristic is at most $d$; note that
+$|M_K^\infty \cup S_d| \le [K:\QQ](1 + \pi(d))$.
+
+For $P = [z_1 : \cdots : z_n] \in \PP^{n-1}(K)$, the absolute logarithmic Weil height
+(see~\cite{HindrySilverman2000,BombieriGubler2006}) is
+$h(P) := \sum_{v \in M_K} r_v \log\max_{1 \le i \le n} |z_i|_v$, and for $\alpha \in K$
+we write $h(\alpha) := h([\alpha:1]) = \sum_{v \in M_K} r_v \log^+\!|\alpha|_v$ with
+$\log^+\! t := \log\max\{1, t\}$. For $P = [z_1 : \cdots : z_n] \in \PP^{n-1}(K)$ with all
+$z_i \in K^\times$, put
+\[
+  I_K(P) := \bigl\{v \in M_K^0 : |z_i|_v \ne |z_j|_v \text{ for some } i, j\bigr\},
+  \qquad
+  \rad_K(P) := \sum_{v \in I_K(P)} N_v,
+\]
+and let $d_K := \frac{\log|\Disc(K)|}{[K:\QQ]}$ denote the normalized logarithmic root
+discriminant of $K$.
+
+We recall three Diophantine tools from~\cite[\S2]{Pham2026UnicriticalVojta} (included with
+short proofs for self-containment).
+
+\begin{lemma}[Monotonicity of $\rad + d$]\label{lem:mono}
+Let $F \subseteq K$ be an extension of number fields, and let $P \in \PP^{n-1}(F)$ have
+all coordinates in $F^\times$. Then
+\[
+  0 \le \rad_F(P) - \rad_K(P)
+  = \sum_{u \in I_K(P)} (e_{u/w} - 1) N_u
+  \le d_K - d_F,
+\]
+where $w$ is the place of $F$ below $u$ and $e_{u/w}$ is the relative ramification index.
+\end{lemma}
+
+\begin{proof}
+Since $|\cdot|_u$ extends $|\cdot|_w$, $I_K(P)$ is the set of places of $K$ above $I_F(P)$.
+For each $w \in I_F(P)$, $\sum_{u \mid w} e_{u/w} f_{u/w} = [K:F]$ gives
+$N_w = \sum_{u \mid w} e_{u/w} N_u$, yielding the equality. By transitivity of
+discriminants, $d_K - d_F = \sum_{u \in M_K^0} v_u(\mathfrak{D}_{K/F}) N_u$, and
+$v_u(\mathfrak{D}_{K/F}) \ge e_{u/w} - 1$ at every tame or wild place~\cite[Ch.~III, Prop.~13]{Serre1979}.
+\end{proof}
+
+\begin{proposition}[Degree-uniform $abcd$-inequality]\label{prop:vojta-abcd}
+Assume Conjecture~\ref{conj:vojta}. For every $n \ge 3$, $D \ge 1$, and rational
+$\varepsilon \in (0, 1)$, there exist a proper Zariski-closed subset
+$Z = Z_{n,D,\varepsilon} \subsetneq H := \{Z_1 + \cdots + Z_n = 0\} \subset \PP^{n-1}$
+defined over $\QQ$ and a constant $C = C(n, D, \varepsilon) > 0$ such that for every
+number field $K$ with $[K:\QQ] \le D$ and every $P \in (H \setminus Z)(K)$ with
+coordinates in $K^\times$,
+\begin{equation}\label{eq:star}
+  h(P) \le (1 + \varepsilon)\bigl(\rad_K(P) + d_K\bigr) + C.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Apply Conjecture~\ref{conj:vojta} to $F := \QQ(P) \subseteq K$ ($[F:\QQ] \le D$) and use
+$\rad_F(P) + d_F \le \rad_K(P) + d_K$ from Lemma~\ref{lem:mono}.
+\end{proof}
+
+\begin{proposition}[Exceptional-set avoidance]\label{prop:avoidZ}
+Let $k \ge 1$, $n = 2k + 1$, let $Z \subsetneq H \subset \PP^{2k}$ be a proper
+Zariski-closed subset defined over $\QQ$, and let $g \in \QQ[Z_1, \dots, Z_n]$ be a
+nonzero homogeneous polynomial of degree $\delta_g \ge 1$ vanishing on $Z$ and not
+identically on $H$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item There exist integers $m_1, \dots, m_k \in \{1, \dots, \delta_g + 1\}$ such that
+  \[
+    G(X_1, \dots, X_k) := g\Bigl(X_1, m_1 - X_1, \dots, X_k, m_k - X_k,
+      -\sum_{j=1}^k m_j\Bigr) \in \QQ[X_1, \dots, X_k]
+  \]
+  is nonzero of total degree at most $\delta_g$.
+  \item Let $K$ be a field of characteristic zero, $T \subset K$ a finite subset, and
+  $(a_i, b_i, c_i)_{i=1}^k \in T^{3k}$ with $a_i, b_i, c_i$ pairwise distinct for each $i$.
+  For $\vec{e} = (e_1, \dots, e_k) \in T^k$ with $e_i \notin \{a_i, b_i, c_i\}$, define
+  \begin{align*}
+    x_i &:= m_i\frac{(a_i - c_i)(e_i - b_i)}{(c_i - e_i)(b_i - a_i)}, \\
+    P(\vec{e}) &:= \Bigl[x_1 : m_1 - x_1 : \cdots : x_k : m_k - x_k :
+      -\sum_{j=1}^k m_j\Bigr] \in H(K).
+  \end{align*}
+  Then all coordinates of $P(\vec{e})$ are nonzero, and at most $(\delta_g + 3k)|T|^{k-1}$
+  vectors $\vec{e} \in T^k$ fail to satisfy $e_i \notin \{a_i, b_i, c_i\}$ for all $i$
+  and $P(\vec{e}) \in (H \setminus Z)(K)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+This is~\cite[Proposition~2.3]{Pham2026UnicriticalVojta}: part~(a) follows from the
+linear isomorphism $(X, M) \mapsto (X_1, M_1 - X_1, \dots, -\sum M_j)$ onto
+$\operatorname{Cone}(H)$ and the Schwartz--Zippel lemma on $\{1, \dots, \delta_g+1\}^k$;
+part~(b) follows from injectivity of the M\"obius map $e_i \mapsto x_i$ (sending
+$b_i \mapsto 0$, $a_i \mapsto m_i$, $c_i \mapsto \infty$) and the degree-$\delta_g$
+zero bound on $\prod_{i=1}^k \psi_i(T \setminus \{a_i, b_i, c_i\})$.
+\end{proof}
+
+\subsection{Monic Centered Reduction and Local Structure}
+For a polynomial $f \in K[z]$ of degree $d \ge 2$ and $v \in M_K$, let
+$\lhat_{f,v}(z) := \lim_{n \to \infty} d^{-n}\log^+\!|f^n(z)|_v$ be the $v$-adic escape
+rate on $\CC_v$, let $\lcrit{v}(f) := \max_{f'(c) = 0} \lhat_{f,v}(c)$ be the $v$-adic
+critical height, let $\hhat_f(z) := \sum_{v \in M_K} r_v \lhat_{f,v}(z)$ be the global
+Call--Silverman canonical height, and let $\hcrit(f) := \sum_{v \in M_K} r_v \lcrit{v}(f)$.
+At a non-archimedean place $v \in M_K^0$, let $\AAone_v$ be the Berkovich affine line over
+$\CC_v$ with Hsia kernel $\delta_v(z, w)$ relative to $\infty$~\cite[\S4.1]{BakerRumely2010},
+let $\KK_v \subset \AAone_v$ be the Berkovich filled Julia set of $f$, let $E_v$ be the
+smallest closed Berkovich disk containing $\KK_v$, and set $E_{m,v} := f^{-m}(E_v)$ for
+$m \ge 0$ (a finite union of disjoint closed Berkovich disks by~\cite[Proposition~7.33]{Benedetto2019}).
+We say $v \in M_K^0$ is a \emph{bad} place of $f$ if $E_{1,v}$ is not a single
+disk (equivalently, $f$ has bad reduction at $v$), and in that case we call
+$g_v := \log \diam(E_v)$ the \emph{splitting radius} of $f$ at $v$.
+
+\begin{lemma}[Exact reduction to monic centered polynomials]\label{lem:monic-centered}
+Let $K$ be a number field with $[K:\QQ] \le D$, and let
+$f(z) = a_d z^d + a_{d-1} z^{d-1} + \cdots + a_0 \in K[z]$ have degree $d \ge 2$
+($a_d \ne 0$). Choose $\beta \in \overline{K}$ with $\beta^{d-1} = a_d$, set
+$L := K(\beta)$, $\alpha := \frac{a_{d-1}}{d a_d} \in K$, and
+$\psi(z) := \beta(z + \alpha) \in \operatorname{Aff}(L)$. Then:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item $[L : K] \le d - 1$, so $[L : \QQ] \le (d - 1)D$.
+  \item The conjugate $g := \psi \circ f \circ \psi^{-1} \in L[z]$ is monic and centered:
+  $g(z) = z^d + b_{d-2} z^{d-2} + \cdots + b_0$.
+  \item For every place $w \in M_L$ lying above $v \in M_K$ and every $z \in \CC_v$,
+  $\lhat_{g, w}(\psi(z)) = \lhat_{f, v}(z)$ and $\lcrit{w}(g) = \lcrit{v}(f)$.
+  Consequently, $\hhat_g(\psi(z)) = \hhat_f(z)$, $\hcrit(g) = \hcrit(f)$, and
+  $\sum_{w \in S_L} r_w \lcrit{w}(g) = \sum_{v \in S} r_v \lcrit{v}(f)$ for every
+  $S \subseteq M_K$ and its preimage $S_L := \{w \in M_L : w \mid v \text{ for some } v \in S\}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Clear since $\beta$ satisfies $T^{d-1} - a_d = 0$ over $K$.
+(b) Writing $\psi^{-1}(w) = \beta^{-1}w - \alpha$, we compute
+\begin{align*}
+  g(w) &= \beta f(\beta^{-1}w - \alpha) + \beta\alpha \\
+       &= a_d \beta^{-(d-1)} w^d + (-d a_d \alpha + a_{d-1})\beta^{-(d-2)} w^{d-1}
+          + O(w^{d-2}).
+\end{align*}
+Since $a_d \beta^{-(d-1)} = 1$ and $d a_d \alpha = a_{d-1}$, $g$ is monic and centered.
+(c) For every $n \ge 1$, $g^n(\psi(z)) = \psi(f^n(z)) = \beta f^n(z) + \beta\alpha$.
+Because $\beta \ne 0$, there exist constants $C_1, C_2 > 0$ depending only on
+$|\beta|_w, |\alpha|_w$ such that
+$C_1^{-1}\max\{1, |f^n(z)|_v\} \le \max\{1, |g^n(\psi(z))|_w\} \le C_2\max\{1, |f^n(z)|_v\}$
+for all $n \ge 1$. Taking logarithms, dividing by $d^n$, and letting $n \to \infty$ gives
+$\lhat_{g,w}(\psi(z)) = \lhat_{f,v}(z)$ identically. Since $\psi$ maps the critical points
+of $f$ bijectively onto those of $g$, $\lcrit{w}(g) = \lcrit{v}(f)$, and the global
+identities follow from $\sum_{w \mid v} r_w = r_v$.
+\end{proof}
+
+For a monic centered polynomial $g(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in L[z]$ and
+each place $v \in M_L$, define the local coefficient modulus and global coefficient height
+\[
+  M_v(g) := \max\Bigl\{1,\; \max_{0 \le i \le d-2} |b_i|_v^{1/(d-i)}\Bigr\},
+  \qquad
+  \hcoef(g) := \sum_{v \in M_L} r_v \log M_v(g).
+\]
+
+\begin{lemma}[Local and global height structure of monic centered polynomials]\label{lem:mc-local}
+Let $L$ be a number field and let $g(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in L[z]$ be
+monic and centered of degree $d \ge 2$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \emph{Exact tame formula:} At every finite place $v \in M_L^0 \setminus S_d$,
+  \begin{equation}\label{eq:tame-exact}
+    \lcrit{v}(g) = \log M_v(g) = \max\Bigl\{0,\; \max_{0 \le i \le d-2}
+      \frac{\log|b_i|_v}{d - i}\Bigr\},
+  \end{equation}
+  $v$ is a bad place of $g$ if and only if $M_v(g) > 1$ (in which case
+  $g_v = \lcrit{v}(g) = \log M_v(g)$), $E_v = B(0, M_v(g))$,
+  $E_{m,v} = \{z \in \AAone_v : \lhat_v(z) \le g_v / d^m\}$ for all $m \ge 0$, and at
+  every bad place $v \in M_L^0 \setminus S_d$,
+  \begin{equation}\label{eq:Nv-bound}
+    N_v \le d\, r_v \lcrit{v}(g).
+  \end{equation}
+  \item \emph{All places:} For every $v \in M_L$, there is a constant $C_v(d) \ge 0$
+  depending only on $d$ and the restriction of $v$ to $\QQ$, with $C_v(d) = 0$ for all
+  $v \in M_L^0 \setminus S_d$, such that
+  \begin{equation}\label{eq:ingram-local}
+    \bigl|\lcrit{v}(g) - \log M_v(g)\bigr| \le C_v(d).
+  \end{equation}
+  In particular, $C_{\mathrm{Ing}}(d) := \sum_{v \in M_L^\infty \cup S_d} r_v C_v(d)$
+  depends only on $d$ (independent of $L$ and $[L:\QQ]$), and
+  $|\hcrit(g) - \hcoef(g)| \le C_{\mathrm{Ing}}(d)$.
+  \item \emph{Escape-rate and pairwise-difference bounds:} For every $v \in M_L$ and all
+  $x, y, z \in \CC_v$,
+  \begin{align}
+    \log^+\!|z|_v &\le \lhat_v(z) + \log M_v(g) + \beta_v, \label{eq:escape-loc}\\
+    \log|x - y|_v &\le \lhat_v(x) + \lhat_v(y) + \lcrit{v}(g) + C'_v(d), \label{eq:diff-loc}
+  \end{align}
+  where $\beta_v = 0$ for $v \in M_L^0$, $\beta_v = \log 2$ for $v \in M_L^\infty$,
+  $C'_v(d) = C_v(d) + 2\beta_v$ (so $C'_v(d) = 0$ for $v \in M_L^0 \setminus S_d$), and
+  when $\lhat_v(x), \lhat_v(y) \le \lcrit{v}(g)$ we have the sharper bound
+  \begin{equation}\label{eq:diff-small}
+    \log|x - y|_v \le \lcrit{v}(g) + C'_v(d).
+  \end{equation}
+  Globally, every $z \in \overline{\QQ}$ satisfies
+  $h(z) \le \hhat_g(z) + \hcoef(g) + \log 2 \le \hhat_g(z) + \hcrit(g) + C_{\mathrm{Ing}}(d) + \log 2$,
+  and every coefficient $b_i$ ($0 \le i \le d-2$) satisfies
+  $h(b_i) \le (d - i)\hcoef(g) \le d\bigl(\hcrit(g) + C_{\mathrm{Ing}}(d)\bigr)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We first prove~\eqref{eq:escape-loc} at every place $v \in M_L$:
+\begin{itemize}
+  \item If $v \in M_L^0$ and $|z|_v > M_v(g)$, then for every $0 \le i \le d - 2$,
+  $|b_i z^i|_v \le M_v(g)^{d-i}|z|_v^i < |z|_v^d$, so $|g(z)|_v = |z|_v^d > M_v(g)$ by
+  the ultrametric inequality. Induction gives $|g^n(z)|_v = |z|_v^{d^n} > 1$, so
+  $\lhat_v(z) = \log|z|_v$. If $|z|_v \le M_v(g)$, then $\log^+\!|z|_v \le \log M_v(g)$.
+  This proves~\eqref{eq:escape-loc} with $\beta_v = 0$.
+  \item If $v \in M_L^\infty$ and $|z|_v \ge 2 M_v(g)$, then
+  $\sum_{i=0}^{d-2}|b_i z^i|_v \le \sum_{k=2}^d 2^{-k}|z|_v^d < \frac{1}{2}|z|_v^d$, so
+  $|g(z)|_v \ge \frac{1}{2}|z|_v^d \ge 2^{d-1} M_v(g)^{d-1}|z|_v \ge 2 M_v(g)$.
+  Iterating yields $|g^n(z)|_v \ge 2^{-(d^n-1)/(d-1)}|z|_v^{d^n}$, hence
+  $\lhat_v(z) \ge \log|z|_v - \frac{\log 2}{d-1} \ge \log|z|_v - \log 2$.
+  If $|z|_v < 2 M_v(g)$, then $\log^+\!|z|_v \le \log M_v(g) + \log 2$.
+  This proves~\eqref{eq:escape-loc} with $\beta_v = \log 2$.
+\end{itemize}
+
+Now prove~(a): let $v \in M_L^0 \setminus S_d$, so $|d|_v = 1$. Let $E_v = B(a, R)$ be the
+smallest closed Berkovich disk containing $\KK_v$, and put $R_1 := \max\{1, R\}$. Since
+$g$ is monic, $\lhat_v(z) = \int_{\KK_v} \log\delta_v(z, w)\, d\mu_v(w)$ on $\AAone_v$
+(as $\gamma(\KK_v) = 1$; see~\cite[Theorem~10.18]{BakerRumely2010}), whence
+$\lhat_v(z) = \log|z - a|_v$ for $z \notin B(a, R)$ and $\lhat_v(z) \le \log R_1$ for
+$z \in B(a, R_1)$. Every fixed point $\zeta$ of $g$ (root of $g(z) - z = 0$) lies in
+$\KK_v \subseteq B(a, R_1)$. Because $g$ is monic and centered, the sum of all $d$ fixed
+points (with multiplicity) is $0$, and since $|d|_v = 1$,
+\[
+  |a|_v = \left|\frac{1}{d}\sum_{g(\zeta)=\zeta} (a - \zeta)\right|_v
+  \le \max_{\zeta} |a - \zeta|_v \le R_1.
+\]
+Hence $0 \in B(a, R_1)$, so $B(a, R_1) = B(0, R_1)$. For every $z \in D(0, R_1)$, we must
+have $|g(z)|_v \le R_1^d$: otherwise $|g(z)|_v > R_1^d \ge R_1$ implies
+$\lhat_v(g(z)) = \log|g(z)|_v > d \log R_1$, contradicting
+$\lhat_v(z) = \frac{1}{d}\lhat_v(g(z)) \le \log R_1$. By the non-archimedean maximum
+modulus principle on $D(0, R_1)$,
+$\max_{0 \le i \le d} |b_i|_v R_1^i = \sup_{z \in D(0, R_1)} |g(z)|_v \le R_1^d$,
+so $|b_i|_v^{1/(d-i)} \le R_1$ for all $0 \le i \le d-2$, i.e., $M_v(g) \le R_1$.
+Conversely, we already showed $|z|_v > M_v(g) \implies \lhat_v(z) = \log|z|_v > 0$, so
+$\KK_v \subseteq B(0, M_v(g))$, whence $R_1 \le M_v(g)$. Thus $R_1 = M_v(g)$.
+If $M_v(g) = 1$, then $g \in \OO_{\CC_v}[z]$ has good reduction and $\lcrit{v}(g) = 0$.
+If $M_v(g) > 1$, then $R = M_v(g) > 1$ (so $\gamma(E_{1,v}) = R^{1/d} < R$, whence $E_{1,v} \subsetneq E_v$ is disconnected and $v$ is a bad place with $g_v = \log M_v(g)$),
+and by~\cite[Lemmas~2.1 and~2.2]{Ingram2012}, $\lcrit{v}(g) = g_v = \log M_v(g)$.
+In this case $E_v = B(0, M_v(g)) = \{z \in \AAone_v : \lhat_v(z) \le g_v\}$, and
+$\lhat_v(g^m(z)) = d^m \lhat_v(z)$ gives
+$E_{m,v} = \{z \in \AAone_v : \lhat_v(z) \le g_v/d^m\}$. Finally, if $v \in M_L^0 \setminus S_d$
+is bad, then some coefficient $b_i \in L^\times$ ($0 \le i \le d-2$) achieves
+$g_v = \frac{\log|b_i|_v}{d - i} > 0$, so $\log|b_i|_v \ge \log|\pi_v^{-1}|_v$ and hence
+$N_v = r_v \log|\pi_v^{-1}|_v \le (d - i)r_v g_v \le d\, r_v \lcrit{v}(g)$, proving~\eqref{eq:Nv-bound}.
+
+Part~(b) holds at $v \in M_L^0 \setminus S_d$ with $C_v(d) = 0$ by~(a), and at
+$v \in M_L^\infty \cup S_d$ by Ingram~\cite[Lemma~2.1]{Ingram2012} and~\cite[Theorem~1 and Proposition~6]{Ingram2018},
+with $C_v(d)$ depending only on $d$ and $v|_\QQ$; since $\sum_{v \mid p} r_v = 1$ for
+each prime $p \le d$ and $\sum_{v \in M_L^\infty} r_v = 1$, the sum
+$C_{\mathrm{Ing}}(d) = C_\infty(d) + \sum_{p \le d} C_p(d)$ depends only on $d$.
+
+For~(c), the triangle/ultrametric inequality
+$|x - y|_v \le e^{\beta_v}\max\{|x|_v, |y|_v\}$ combined with~\eqref{eq:escape-loc}
+and~\eqref{eq:ingram-local} immediately yields~\eqref{eq:diff-loc}. Moreover, when
+$\lhat_v(x) \le \lcrit{v}(g)$, the proof of~\eqref{eq:escape-loc} shows
+$\log|x|_v \le \max\{\log M_v(g) + \beta_v, \lcrit{v}(g) + \beta_v\} \le \lcrit{v}(g) + C_v(d) + \beta_v$,
+giving~\eqref{eq:diff-small}. Summing~\eqref{eq:escape-loc} and
+$\log^+\!|b_i|_v \le (d-i)\log M_v(g)$ against $r_v$ completes the proof.
+\end{proof}
+
+
+% ============================================================================
+\section{Degree-Uniform Critical-Height Concentration and Adelic Goodness}\label{sec:conc-good}
+% ============================================================================
+
+In this section we establish the two global dynamical inputs needed for all polynomials
+$f \in K[z]$ over fields of bounded degree $[K:\QQ] \le D$: critical-height concentration
+away from a bounded set of places (Proposition~\ref{prop:conc}) and adelic goodness of
+most pairwise differences (Proposition~\ref{prop:good}). Both results are completely
+unconditional.
+
+\begin{remark}[Repairing three upstream gaps in~\cite{Looper2021}, Proposition~4.1]\label{rem:prop41-gaps}
+In~\cite[pp.~30--33]{Looper2021}, the proof of Proposition~4.1 contains three gaps when
+checked for complete rigor and uniformity in $[K:\QQ] \le D$:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item \emph{Non-$K$-rational preimages:} Looper defines $W = f^{-4}(T') \subset \overline{K}$
+  and pigeonholes a subset $U \subset W$ into a single small disk at each $v \in V_0$,
+  then applies the $M_K$-product formula to $\sum_{v \in M_K} r_v \log d_v(U)$
+  in~\cite[eqs.~(76)--(77)]{Looper2021}. Since $f^{-4}(T')$ need not lie in $K$ and
+  pigeonholing destroys Galois invariance over $K$, the pairwise differences of $U$ do
+  not lie in $K^\times$ and the $M_K$-product formula is invalid as written.
+  \item \emph{Uncontrolled tame bad places:} In~\cite[eq.~(73)]{Looper2021},
+  Proposition~3.6 is applied at every bad place $v \in M_K^0 \setminus S_0$ using only
+  $\frac{1}{|U|}\sum_{x \in U}\hhat_f(x) \le 2\kappa\hcrit(f)$; however, places with tiny
+  $r_v g_v \ll \kappa\hcrit(f)$ can have local average $a_v(U) > \tau g_v$, violating the
+  hypothesis of Proposition~3.6.
+  \item \emph{Place-count and Northcott uniformity:} Equation~(77) of~\cite{Looper2021}
+  bounds $|V_0|, |W_0|$ by $s = |S|$ instead of $s_0 = |M_K^\infty \cup S_d \cup \{v_0\}|$,
+  and the bounded-$\hcrit(f)$ argument on p.~33 invokes fixed-$K$ Northcott finiteness
+  rather than a degree-uniform count over all $[K:\QQ] \le D$.
+\end{enumerate}
+Proposition~\ref{prop:conc} resolves all three gaps cleanly: we replace $W = f^{-4}(T')$
+by evaluating~\cite[Corollary~3.4 and Proposition~4.3]{Looper2019MathAnn} on
+$\alpha = f^4(t)$ and $y = t \in f^{-4}(\alpha)$ for $t \in T' \subset K$ (keeping
+$U \subseteq T' \subset K$ strictly $K$-rational), split the tame bad places via Markov's
+inequality into $B_{\mathrm{good}} \sqcup B_{\mathrm{exc}}$, track $s_0$ explicitly, and
+bound the small-$\hcrit(f)$ regime via an effective degree-uniform Northcott count.
+\end{remark}
+
+For any finite set $T \subset \CC_v$ of size $n \ge 2$, recall the $v$-adic geometric mean
+distance (discrete transfinite diameter)
+\[
+  d_v(T) := \prod_{\substack{x, y \in T \\ x \ne y}} |x - y|_v^{1/(n(n-1))},
+  \qquad
+  \log d_v(T) = \frac{1}{n(n-1)} \sum_{\substack{x, y \in T \\ x \ne y}} \log|x - y|_v,
+\]
+and the local average escape rate $a_v(T) := \frac{1}{n}\sum_{x \in T} \lhat_v(x)$.
+We first record an explicit, compactness-free universal upper bound on $\log d_v(T)$ at
+tame bad places (the upper-bound half of~\cite[Proposition~3.6]{Looper2021}, written with
+explicit finite-$n$ constants).
+
+\begin{lemma}[Explicit universal local diameter bound]\label{lem:univ-upper}
+Let $d \ge 2$ and $\epsilon_1 \in (0, 1)$. Set $\zeta := \epsilon_1 / 8$, choose an even
+integer $m_1 \ge 2$ with $d^{-m_1/2} < \min\{\zeta, \epsilon_1 / 4\}$ and
+$6 d^{-m_1} \le \epsilon_1 / 4$, set $\tau_1(d, \epsilon_1) := d^{-m_1}$, and set
+\[
+  N_1(d, \epsilon_1) := \max\Bigl\{4,\;
+    \Bigl\lceil \frac{1}{1 - \zeta}\Bigl(1 + \frac{4(d^{m_1/2} + 1)}{\epsilon_1}\Bigr)
+    \Bigr\rceil\Bigr\}.
+\]
+Let $v \in M_K^0 \setminus S_d$ be a bad place of a monic centered polynomial $f \in \CC_v[z]$ of
+degree $d$ with splitting radius $g_v > 0$ (by translation invariance of $d_v(T)$, $a_v(T)$,
+and $g_v$, the same bound holds for every monic $f \in \CC_v[z]$). For every finite set $T \subset \CC_v$ of size
+$n = |T| \ge N_1(d, \epsilon_1)$ with $a_v(T) \le \tau_1(d, \epsilon_1) g_v$, we have
+\begin{equation}\label{eq:univ-upper}
+  \log d_v(T) \le \epsilon_1 g_v.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Write $m' := m_1 / 2 \ge 1$ and partition $T = T_1 \sqcup T_2 \sqcup T_3$, where
+$T_1 := \{x \in T : \lhat_v(x) \le (\zeta d^{m_1})^{-1} g_v\}$,
+$T_2 := (T \setminus T_1) \cap E_v$, and $T_3 := T \setminus E_v$.
+By Markov's inequality and $a_v(T) \le d^{-m_1} g_v$, we have $|T_1| \ge (1 - \zeta) n$
+and $|T_2|, |T_3| \le \zeta n$. Since $d^{-m'} < \zeta$, we have
+$(\zeta d^{m_1})^{-1} < d^{-m'}$, so $T_1 \subseteq E_{m',v}$ by Lemma~\ref{lem:mc-local}(a).
+
+We first bound $\log d_v(T_1)$. Let $\mu_{m', T_1}$ be the probability measure on
+$E_{m',v}$ restricting on each disk component $B$ of $E_{m',v}$ to
+$(|T_1 \cap B|/|T_1|)\mu_B$. By~\cite[Lemma~3.3]{Looper2021}, every component $B$ of
+$E_{m',v}$ satisfies $\log\diam(B) \ge -d^{m'} g_v$. For each $w \in T_1 \cap B$,
+\begin{align*}
+  \exp\bigl(-p_{\mu_{m', T_1}}(w)\bigr)
+  &\ge \Bigl(\diam(B)\prod_{z \in T_1 \setminus \{w\}} |z - w|_v\Bigr)^{1/|T_1|} \\
+  &\ge e^{-d^{m'} g_v / |T_1|} \prod_{z \in T_1 \setminus \{w\}} |z - w|_v^{1/|T_1|}.
+\end{align*}
+Taking the geometric mean over $w \in T_1$ and raising to the power $|T_1|/(|T_1| - 1)$
+yields the exact finite-$|T_1|$ bound
+\begin{equation}\label{eq:claim25-explicit}
+  \log d_v(T_1)
+  \le -I(\mu_{m', T_1}) + \frac{d^{m'} g_v - I(\mu_{m', T_1})}{|T_1| - 1}.
+\end{equation}
+Because $\mu_{m', T_1}$ is a probability measure on $E_{m',v}$ and
+$\log\gamma(E_{m',v}) = d^{-m'} g_v$ by~\cite[Theorem~1.2]{DeMarcoRumely2007}, we have
+$-I(\mu_{m', T_1}) \le \log\gamma(E_{m',v}) = d^{-m'} g_v \le g_v$. Thus~\eqref{eq:claim25-explicit}
+and $|T_1| \ge (1-\zeta)n$ give
+\[
+  \log d_v(T_1) \le \Bigl(d^{-m'} + \frac{d^{m'} + 1}{|T_1| - 1}\Bigr) g_v
+  \le \frac{\epsilon_1}{2} g_v.
+\]
+Now write $(A, B) := \sum_{x \in A}\sum_{y \in B}\log|x - y|_v$ for disjoint sets and
+$(A, A) := \frac{1}{2}\sum_{x \ne y \in A}\log|x - y|_v$, so
+$\log d_v(T) = \frac{2}{n(n-1)}\sum_{1 \le i \le j \le 3} (T_i, T_j)$.
+\begin{itemize}
+  \item For $(T_1, T_1)$: $\frac{2}{n(n-1)}(T_1, T_1) \le \frac{|T_1|(|T_1|-1)}{n(n-1)}\frac{\epsilon_1}{2} g_v \le \frac{\epsilon_1}{2} g_v$.
+  \item For $T_2$: since $T_1 \cup T_2 \subseteq E_v$ and $\diam(E_v) = e^{g_v}$,
+  every pair in $T_2 \times (T_1 \cup T_2)$ has $\log|x - y|_v \le g_v$. There are at
+  most $|T_2|(n - 1) \le \zeta n(n - 1)$ unordered pairs touching $T_2$ in
+  $T_1 \cup T_2$, so $\frac{2}{n(n-1)}\bigl((T_2, T_1) + (T_2, T_2)\bigr) \le 2\zeta g_v = \frac{\epsilon_1}{4} g_v$.
+  \item For $T_3$: every $x \in T_3 = T \setminus E_v$ has $\log|x - y|_v \le \max\{\lhat_v(x), \lhat_v(y)\} \le \lhat_v(x) + \lhat_v(y)$ for all $y \in T$
+  (by Lemma~\ref{lem:mc-local}(a) and the ultrametric inequality). Summing over pairs
+  touching $T_3$ as in~\cite[eq.~(45)]{Looper2021} gives
+  \begin{align*}
+    \frac{2}{n(n-1)}\sum_{i=1}^3 (T_3, T_i)
+    &\le \frac{2}{n(n-1)}\Bigl(n\sum_{x \in T_3}\lhat_v(x) + 2|T_3|\sum_{y \in T}\lhat_v(y)\Bigr) \\
+    &\le \frac{2n(1 + 2\zeta)}{n - 1} a_v(T) \le 6 d^{-m_1} g_v \le \frac{\epsilon_1}{4} g_v,
+  \end{align*}
+  since $n \ge 4$ and $\zeta < 1/8$ imply $\frac{2n(1+2\zeta)}{n-1} < 6$.
+\end{itemize}
+Adding the three contributions gives $\log d_v(T) \le (\frac{1}{2} + \frac{1}{4} + \frac{1}{4})\epsilon_1 g_v = \epsilon_1 g_v$.
+\end{proof}
+
+We now prove our gap-free, degree-uniform replacement for~\cite[Proposition~4.1]{Looper2021}.
+
+\begin{proposition}[Degree-uniform critical-height concentration]\label{prop:conc}
+Let $d \ge 2$, $D \ge 1$, $\xi \in (0, 1)$, $s \ge 1$, and $M > 0$. There exist constants
+$N_{\mathrm{conc}} = N_{\mathrm{conc}}(d, D, \xi, s, M) \ge 2$ and
+$\kappa_{\mathrm{conc}} = \kappa_{\mathrm{conc}}(d, D, \xi, s) > 0$ (depending only on
+$d, D, \xi, s, M$) such that for every number field $K$ with $[K:\QQ] \le D$, every
+polynomial $f \in K[z]$ of degree $d$, every finite set $S \subset M_K$ with $|S| \le s$,
+and every finite subset $T \subset K$ satisfying $|T| \ge N_{\mathrm{conc}}$ and
+\begin{equation}\label{eq:conc-hyp}
+  \frac{1}{|T|}\sum_{t \in T} \hhat_f(t) \le \kappa_{\mathrm{conc}} \max\{1, \hcrit(f)\},
+\end{equation}
+we have $\hcrit(f) \ge M$ and $\sum_{v \in S} r_v \lcrit{v}(f) < \xi \hcrit(f)$.
+\end{proposition}
+
+\begin{proof}
+By Lemma~\ref{lem:monic-centered}, replacing $(K, f, T, S, D, s)$ by
+$(L, g, \psi(T), S_L, (d-1)D, (d-1)s)$ reduces the statement without loss of generality to
+the case where $f(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in K[z]$ is \emph{monic and
+centered}. Assume henceforth that $f \in K[z]$ is monic centered with $[K:\QQ] \le D$ and
+$|S| \le s$.
+
+Set $s_0 := D(1 + \pi(d)) + 1$,
+$\epsilon' := \frac{\xi}{4(d-1) s s_0}$, and $\epsilon_1 := \frac{\xi}{8(d-1) s}$.
+Let $\tau_1 := \tau_1(d, \epsilon_1) > 0$ and $N_1 := N_1(d, \epsilon_1) \ge 4$ be given by
+Lemma~\ref{lem:univ-upper}. Fix $\epsilon_0 = \epsilon_0(d) > 0$ with
+$\log(1 + \epsilon_0) > \max_{v \in M_K} C'_v(d)$ (where $C'_v(d)$ is the constant of
+Lemma~\ref{lem:mc-local}(c), depending only on $d$ and $v|_\QQ$), and let
+$\eta = \eta(d, \epsilon_0) > 0$ be the constant of
+Looper~\cite[Corollary~3.4 and Proposition~4.3]{Looper2019MathAnn}
+(cf.~\cite[Proposition~4.2]{Looper2021}). Define
+\begin{equation}\label{eq:conc-kappa}
+  \kappa_{\mathrm{conc}} := \min\left\{\frac{1}{2},\;
+    \frac{\epsilon'}{2 d^4 D},\;
+    \frac{\xi}{8(d - 1) s (12 + 2/\tau_1)}\right\} > 0,
+\end{equation}
+and set $C_{\mathrm{tot}}(d) := \sum_{v \in M_K^\infty \cup S_d} r_v C'_v(d) = C_{\mathrm{Ing}}(d) + 2\log 2$
+and
+\[
+  M_0 := \max\left\{1,\; M,\;
+    \frac{4(d - 1) s \bigl(s_0(\eta + \log 2) + C_{\mathrm{tot}}(d)\bigr)}{\xi} + 1\right\}.
+\]
+
+\medskip
+\noindent\textbf{Case 1: $\hcrit(f) \ge M_0$ and $\sum_{v \in S} r_v \lcrit{v}(f) \ge \xi \hcrit(f)$.}
+Pick $v_0 \in S$ maximizing $r_v \lcrit{v}(f)$, so
+$r_{v_0}\lcrit{v_0}(f) \ge \frac{\xi}{s}\hcrit(f)$. Put
+$S_0 := M_K^\infty \cup S_d \cup \{v_0\}$; then $|S_0| \le s_0$ and
+$\sum_{v \in S_0} r_v \lcrit{v}(f) \ge \frac{\xi}{s}\hcrit(f)$. Partition
+$S_0 = V_0 \sqcup W_0$, where
+\[
+  W_0 := \bigl\{v \in S_0 : \lcrit{v}(f) \le \epsilon' \hcrit(f)\bigr\},
+  \qquad V_0 := S_0 \setminus W_0.
+\]
+Since $\sum_{v \in W_0} r_v \lcrit{v}(f) \le s_0 \epsilon' \hcrit(f) = \frac{\xi}{4(d-1)s}\hcrit(f) \le \frac{\xi}{4s}\hcrit(f)$,
+we obtain
+\begin{equation}\label{eq:V0-lower}
+  \sum_{v \in V_0} r_v \lcrit{v}(f) \ge \frac{3\xi}{4s}\hcrit(f) > 0,
+\end{equation}
+and in particular $V_0 \ne \emptyset$.
+
+Define $T' := \{t \in T : \hhat_f(t) \le 2\kappa_{\mathrm{conc}}\hcrit(f)\} \subset K$.
+Since $\hcrit(f) \ge M_0 \ge 1$, Markov's inequality and~\eqref{eq:conc-hyp} give
+$|T'| \ge |T|/2$. Fix any place $v \in V_0$. For every $t \in T'$, the transformation rule
+$\lhat_v(f^4(t)) = d^4 \lhat_v(t)$, the bound $r_v \ge 1/D$, and~\eqref{eq:conc-kappa}
+yield
+\[
+  \lhat_v(f^4(t))
+  = d^4 \lhat_v(t)
+  \le d^4 D\, \hhat_f(t)
+  \le 2 d^4 D \kappa_{\mathrm{conc}} \hcrit(f)
+  \le \epsilon' \hcrit(f)
+  < \lcrit{v}(f).
+\]
+Fix a fixed point $\beta_v \in \CC_v$ of $f$ (which exists since $\deg(f(z) - z) = d \ge 2$);
+then $\lhat_v(\beta_v) = 0 \le \lcrit{v}(f)$. By Lemma~\ref{lem:mc-local}(c)~\eqref{eq:diff-small}
+and our choice of $\epsilon_0$, every $t \in T'$ satisfies
+\[
+  \log|f^4(t) - \beta_v|_v \le \lcrit{v}(f) + C'_v(d) < \log\bigl((1 + \epsilon_0)e^{\lcrit{v}(f)}\bigr),
+\]
+so $\alpha := f^4(t)$ lies in the closed disk $D(\beta_v, (1 + \epsilon_0)e^{\lcrit{v}(f)})$.
+Conjugating by translation $z \mapsto z - \beta_v$ places $0$ as a fixed point of
+$\tilde{f}(z) = f(z + \beta_v) - \beta_v$ (still monic of degree $d$ with the same
+$\lcrit{v}$ and distances), so~\cite[Corollary~3.4 and Proposition~4.3]{Looper2019MathAnn}
+(cf.~\cite[Proposition~4.2]{Looper2021}) applies verbatim to $\alpha = f^4(t)$ and
+$y = t \in f^{-4}(\alpha)$: there exists $\gamma_t \in f^{-4}(\beta_v) \subset \CC_v$
+such that
+\[
+  \log|t - \gamma_t|_v \le -\frac{1}{d - 1}\lcrit{v}(f) + \eta.
+\]
+Since $\# f^{-4}(\beta_v) \le d^4$, applying the pigeonhole principle successively over
+each $v \in V_0$ extracts a subset $U \subseteq T' \subset K$ with
+$|U| \ge |T'| / d^{4|V_0|} \ge |T| / (2 d^{4 s_0})$ such that:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item $U \subset K$ (every element is $K$-rational);
+  \item for every $v \in V_0$ and all $x \ne y \in U$,
+  $\log|x - y|_v \le -\frac{1}{d-1}\lcrit{v}(f) + \eta + \log 2$;
+  \item for every $x \in U$, $\hhat_f(x) \le 2\kappa_{\mathrm{conc}}\hcrit(f)$, whence
+  $\sum_{v \in M_K} r_v a_v(U) \le 2\kappa_{\mathrm{conc}}\hcrit(f)$.
+\end{enumerate}
+
+Require $|T| \ge 2 d^{4 s_0} N_1$, so that $|U| \ge N_1 \ge 4$. Because $U \subset K$,
+the product $\prod_{x \ne y \in U} (x - y)$ lies in $K^\times$, and the $M_K$-product
+formula holds identically: $0 = \sum_{v \in M_K} r_v \log d_v(U)$. Partition
+$M_K = V_0 \sqcup W_0 \sqcup G \sqcup B_{\mathrm{good}} \sqcup B_{\mathrm{exc}}$, where
+$G$ is the set of good places in $M_K^0 \setminus S_0$,
+$B_{\mathrm{good}} := \{v \in M_K^0 \setminus S_0 \text{ bad} : a_v(U) \le \tau_1 g_v\}$,
+and $B_{\mathrm{exc}} := \{v \in M_K^0 \setminus S_0 \text{ bad} : a_v(U) > \tau_1 g_v\}$.
+We bound each of the five sums (noting that averaging $\lhat_v(x) + \lhat_v(y)$ over all
+$x \ne y \in U$ equals $2 a_v(U)$):
+\begin{itemize}
+  \item \emph{On $V_0$:} By~(2) and~\eqref{eq:V0-lower},
+  \[
+    \sum_{v \in V_0} r_v \log d_v(U)
+    \le -\frac{3\xi}{4(d - 1)s}\hcrit(f) + s_0(\eta + \log 2).
+  \]
+  \item \emph{On $W_0$:} By~\eqref{eq:diff-loc} and $\lcrit{v}(f) \le \epsilon'\hcrit(f)$,
+  \begin{align*}
+    \sum_{v \in W_0} r_v \log d_v(U)
+    &\le \sum_{v \in W_0} r_v\bigl(2a_v(U) + \epsilon'\hcrit(f) + C'_v(d)\bigr) \\
+    &\le (4\kappa_{\mathrm{conc}} + s_0\epsilon')\hcrit(f) + C_{\mathrm{tot}}(d).
+  \end{align*}
+  \item \emph{On $G$:} Since $v \notin S_d$ is good, $\lcrit{v}(f) = C'_v(d) = 0$, so
+  \eqref{eq:diff-loc} gives $\sum_{v \in G} r_v \log d_v(U) \le 4\kappa_{\mathrm{conc}}\hcrit(f)$.
+  \item \emph{On $B_{\mathrm{good}}$:} Since $|U| \ge N_1$ and $a_v(U) \le \tau_1 g_v$,
+  Lemma~\ref{lem:univ-upper} gives
+  $\sum_{v \in B_{\mathrm{good}}} r_v \log d_v(U) \le \epsilon_1 \hcrit(f)$.
+  \item \emph{On $B_{\mathrm{exc}}$:} By~\eqref{eq:diff-loc} (with $C'_v(d) = 0$) and
+  $g_v < \tau_1^{-1} a_v(U)$,
+  \begin{align*}
+    \sum_{v \in B_{\mathrm{exc}}} r_v \log d_v(U)
+    &\le \sum_{v \in B_{\mathrm{exc}}} r_v\Bigl(2 + \frac{1}{\tau_1}\Bigr) a_v(U) \\
+    &\le \Bigl(4 + \frac{2}{\tau_1}\Bigr)\kappa_{\mathrm{conc}}\hcrit(f).
+  \end{align*}
+\end{itemize}
+Summing all five bounds and substituting $s_0\epsilon' = \frac{\xi}{4(d-1)s}$,
+$\epsilon_1 = \frac{\xi}{8(d-1)s}$, and
+$(12 + 2/\tau_1)\kappa_{\mathrm{conc}} \le \frac{\xi}{8(d-1)s}$ yields
+\[
+  0 \le -\frac{\xi}{4(d - 1)s}\hcrit(f) + s_0(\eta + \log 2) + C_{\mathrm{tot}}(d),
+\]
+contradicting $\hcrit(f) \ge M_0$.
+
+\medskip
+\noindent\textbf{Case 2: $\hcrit(f) < M_0$.}
+Let $T'' := \{t \in T : \hhat_f(t) \le 2\kappa_{\mathrm{conc}}\max\{1, \hcrit(f)\}\} \subset K$;
+by Markov's inequality, $|T''| \ge |T|/2$. Since $\kappa_{\mathrm{conc}} \le 1/2$,
+Lemma~\ref{lem:mc-local}(c) gives for every $t \in T''$
+\[
+  h(t) \le \hhat_f(t) + \hcrit(f) + C_{\mathrm{Ing}}(d) + \log 2
+       \le 2 M_0 + C_{\mathrm{Ing}}(d) + \log 2 =: H_0(d, D, \xi, s, M).
+\]
+Every $t \in T''$ has degree $n := [\QQ(t):\QQ] \le D$, so its primitive minimal
+polynomial in $\ZZ[X]$ has Mahler measure $\le e^{n H_0}$ and coefficients of absolute
+value at most $\binom{n}{\lfloor n/2 \rfloor} e^{n H_0} \le 2^n e^{n H_0}$. There are
+therefore at most $\sum_{n=1}^D n(2^{n+1} e^{n H_0} + 1)^{n+1}$ algebraic numbers of
+degree at most $D$ and Weil height at most $H_0$. Setting
+\[
+  N_{\mathrm{conc}} := \max\Bigl\{2 d^{4 s_0} N_1,\;
+    1 + 2\sum_{n=1}^D n\bigl(2^{n+1} e^{n H_0} + 1\bigr)^{n+1}\Bigr\}
+\]
+rules out both Case~1 and Case~2 whenever $|T| \ge N_{\mathrm{conc}}$, completing the proof.
+\end{proof}
+
+We now deduce degree-uniform adelic goodness (a streamlined, gap-free upgrade
+of~\cite[Proposition~5.1]{Looper2021}) by a direct $10$-line Markov argument.
+
+\begin{proposition}[Degree-uniform adelic goodness]\label{prop:good}
+Let $d \ge 2$, $D \ge 1$, and $\varepsilon \in (0, 1)$. For a monic centered polynomial
+$f \in K[z]$ of degree $d$, put
+$S_0 := \{v \in M_K^0 : v \text{ good}\} \cup S_d \cup M_K^\infty$.
+There exist constants $N_{\mathrm{good}} = N_{\mathrm{good}}(d, D, \varepsilon) \ge 4$
+and $\kappa_{\mathrm{good}} = \kappa_{\mathrm{good}}(d, D, \varepsilon) > 0$ such that
+for every number field $K$ with $[K:\QQ] \le D$, every monic centered $f \in K[z]$ of
+degree $d$, and every finite subset $T \subset K$ with $|T| \ge N_{\mathrm{good}}$ and
+$\frac{1}{|T|}\sum_{t \in T} \hhat_f(t) \le \kappa_{\mathrm{good}}\max\{1, \hcrit(f)\}$,
+at least $(1 - \varepsilon)|T|(|T| - 1)$ ordered pairs $(x, y) \in T^2 \setminus \Delta$
+satisfy
+\begin{equation}\label{eq:adelic-good}
+  (d - 1)\sum_{v \in S_0} r_v \bigl|\log|x - y|_v\bigr| \le \varepsilon\, \hcrit(f).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Set $\varepsilon_0 := \frac{\varepsilon}{d - 1}$, $\varepsilon_1 := \frac{\varepsilon_0}{4}$,
+$\varepsilon_2 := \frac{\varepsilon_0}{8}$, and $\xi := \frac{\varepsilon \varepsilon_1}{8}$
+(note $\xi \le \frac{\varepsilon_0}{32}$). Let $\tau_1 := \tau_1(d, \xi)$ and
+$N_1 := N_1(d, \xi)$ be supplied by Lemma~\ref{lem:univ-upper} (with $\epsilon_1 = \xi$).
+Set $M_{\mathrm{good}} := \frac{C_{\mathrm{tot}}(d)}{\xi} + 1$,
+$s := D(1 + \pi(d))$, and invoke Proposition~\ref{prop:conc} with parameters
+$(d, D, \xi, s, M_{\mathrm{good}})$ to obtain $N_{\mathrm{conc}}$ and
+$\kappa_{\mathrm{conc}}$. Fix
+\begin{align*}
+  N_{\mathrm{good}} &:= \max\{N_{\mathrm{conc}}, N_1\}, \\
+  \kappa_{\mathrm{good}} &:= \min\Bigl\{\kappa_{\mathrm{conc}},\;
+    \frac{\xi}{4 + 1/\tau_1},\;
+    \frac{\varepsilon \varepsilon_2}{4}\Bigr\} > 0.
+\end{align*}
+By Proposition~\ref{prop:conc} applied to $S = M_K^\infty \cup S_d$, we have
+$\hcrit(f) \ge M_{\mathrm{good}} \ge 1$ together with the concentration bound
+$\sum_{v \in M_K^\infty \cup S_d} r_v \lcrit{v}(f) < \xi \hcrit(f)$.
+
+Let $B := M_K \setminus S_0$ be the set of tame bad places, partitioned as
+$B_1 := \{v \in B : a_v(T) \le \tau_1 g_v\}$ and $B_{\mathrm{exc}} := B \setminus B_1$.
+For each $(x, y) \in T^2 \setminus \Delta$, put $\log^-\! t := \log\min\{1, t\} \le 0$ and
+define the nonnegative quantity
+\[
+  q(x, y) := \sum_{v \in S_0} r_v \bigl(-\log^-\!|x - y|_v\bigr) \ge 0.
+\]
+Since $x - y \in K^\times$, the $M_K$-product formula gives
+$q(x, y) = \sum_{v \in S_0} r_v \log^+\!|x - y|_v + \sum_{v \in B} r_v \log|x - y|_v$.
+Averaging $q(x, y)$ over all $n(n-1)$ ordered pairs $(x, y) \in T^2 \setminus \Delta$:
+\begin{itemize}
+  \item \emph{On $S_0$:} By~\eqref{eq:diff-loc},
+  $\sum_{v \in S_0} r_v \log^+\!|x - y|_v \le \xi\hcrit(f) + C_{\mathrm{tot}}(d) + \hhat_f(x) + \hhat_f(y)$,
+  whose average over $T^2 \setminus \Delta$ is at most
+  $(\xi + 2\kappa_{\mathrm{good}})\hcrit(f) + C_{\mathrm{tot}}(d)$.
+  \item \emph{On $B_1$:} Lemma~\ref{lem:univ-upper} gives
+  $\sum_{v \in B_1} r_v \log d_v(T) \le \xi \hcrit(f)$.
+  \item \emph{On $B_{\mathrm{exc}}$:} Since $g_v < \tau_1^{-1} a_v(T)$ and
+  $\log d_v(T) \le 2a_v(T) + g_v$, this contributes at most
+  $(2 + \tau_1^{-1})\kappa_{\mathrm{good}}\hcrit(f)$.
+\end{itemize}
+Because $C_{\mathrm{tot}}(d) < \xi M_{\mathrm{good}} \le \xi\hcrit(f)$ and
+$(4 + \tau_1^{-1})\kappa_{\mathrm{good}} \le \xi$, the average of $q(x, y) \ge 0$ over
+$T^2 \setminus \Delta$ is at most $4\xi\hcrit(f)$. By Markov's inequality, at most
+$\frac{4\xi}{\varepsilon_1} = \frac{\varepsilon}{2}$ of the ordered pairs fail
+$q(x, y) \le \varepsilon_1 \hcrit(f)$, and at most
+$\frac{2\kappa_{\mathrm{good}}}{\varepsilon_2} \le \frac{\varepsilon}{2}$ fail
+$\hhat_f(x) + \hhat_f(y) \le \varepsilon_2 \hcrit(f)$. For every remaining ordered pair
+(at least $(1 - \varepsilon)n(n - 1)$ of them),
+\begin{align*}
+  \sum_{v \in S_0} r_v \bigl|\log|x - y|_v\bigr|
+  &= \sum_{v \in S_0} r_v \log^+\!|x - y|_v + q(x, y) \\
+  &\le (2\xi + \varepsilon_2 + \varepsilon_1)\hcrit(f)
+   \le \varepsilon_0 \hcrit(f),
+\end{align*}
+since $2\xi + \varepsilon_2 + \varepsilon_1 \le (\frac{1}{16} + \frac{1}{8} + \frac{1}{4})\varepsilon_0 < \varepsilon_0$.
+Multiplying by $d - 1$ gives~\eqref{eq:adelic-good}.
+\end{proof}
+
+
+% ============================================================================
+\section{Unconditional Depth-Equidistribution $\mathrm{(DP)}$ and Merger-LSC Energy}\label{sec:DP}
+% ============================================================================
+
+This section proves Theorem~\ref{thm:DP-energy} in five modular steps, resolving
+Hypothesis~$\mathrm{(DP)}$ of~\cite{Pham2026UnicriticalVojta} unconditionally for all
+degree-$d$ polynomials. Throughout Steps~1--4, let $v \in M_K^0 \setminus S_d$ be a tame
+bad place of a monic polynomial $f \in \CC_v[z]$ of degree $d \ge 2$ with splitting
+radius $g_v = \lcrit{v}(f) > 0$, filled Julia set $\KK_v \subset \AAone_v$, equilibrium
+measure $\mu_v$ on $\KK_v$, and preimage disk unions $E_m := f^{-m}(E_v)$ ($m \ge 0$).
+
+\subsection{Step 1: Critical-Point-Safe Berkovich Lyapunov--Schwarz Mass Bound}
+
+\begin{lemma}[Berkovich Lyapunov--Schwarz small-disk mass bound]\label{lem:lyap-schwarz}
+Let $m_0 \ge 1$, and list the disk components of $E_{m_0}$ with multiplicity (according
+to the local degree of $f^{m_0} : U \to E_v$) as $B_{m_0, 1}, \dots, B_{m_0, d^{m_0}}$.
+Write $r_{i,j} := \frac{\log\delta_v(B_{m_0,i}, B_{m_0,j})}{g_v}$ for $1 \le i,j \le d^{m_0}$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \emph{Critical-point-safe maximum modulus bound:} For every closed Berkovich disk
+  component $U = B(x_0, R)$ of $E_{m_0}$ ($x_0 \in U \cap \CC_v$, $R = \diam(U)$) and
+  every Berkovich point $z \in U$ (Type~I, II, III, or~IV),
+  \begin{equation}\label{eq:berk-schwarz}
+    [(f^{m_0})']_z \cdot \diam(U) \le e^{g_v},
+  \end{equation}
+  regardless of whether $U$ contains critical points of $f^{m_0}$.
+  \item \emph{Small-component mass lower bound:} Defining
+  $I_{\mathrm{small}} := \{i \in \{1, \dots, d^{m_0}\} : r_{i,i} \le 1 - m_0/2\}$, we have
+  \begin{equation}\label{eq:small-mass}
+    \# I_{\mathrm{small}} \ge \frac{d^{m_0}}{2d - 3}.
+  \end{equation}
+  \item \emph{Opposite-wing mass lower bound:} For every $i \in \{1, \dots, d^{m_0}\}$,
+  \begin{equation}\label{eq:opp-wing}
+    \#\{l \in \{1, \dots, d^{m_0}\} : r_{i,l} = 1\} \ge d^{m_0 - 1}.
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Expand $f^{m_0}(T) - f^{m_0}(x_0) = \sum_{k=1}^{d^{m_0}} c_k (T - x_0)^k \in \CC_v[T]$,
+so that $(f^{m_0})'(T) = \sum_{k=1}^{d^{m_0}} k c_k (T - x_0)^{k-1}$. Let
+$\zeta_{x_0, R} \in U$ be the unique boundary point of the Berkovich disk $U = B(x_0, R)$.
+For every polynomial $P(T) = \sum_k a_k (T - x_0)^k$ and every $z \in U$,
+$[P]_z \le [P]_{\zeta_{x_0, R}} = \max_k |a_k|_v R^k = \sup_{w \in U \cap \CC_v} |P(w)|_v$
+(see~\cite[\S4.1]{BakerRumely2010}). Since $|k|_v \le 1$ for every integer $k \ge 1$ at
+any non-archimedean place $v$,
+\begin{align*}
+  [(f^{m_0})']_z \cdot R
+  &\le [(f^{m_0})']_{\zeta_{x_0, R}} \cdot R
+   = \max_{k \ge 1} |k c_k|_v R^{k-1} \cdot R \\
+  &\le \max_{k \ge 1} |c_k|_v R^k
+   = \sup_{w \in U \cap \CC_v} |f^{m_0}(w) - f^{m_0}(x_0)|_v
+   \le \diam(E_v) = e^{g_v},
+\end{align*}
+proving~\eqref{eq:berk-schwarz} with no hypothesis on critical points inside $U$.
+
+(b) Since $f$ is monic of degree $d$ and $v \notin S_d$, $|d|_v = 1$, so
+$f'(T) = d\prod_{j=1}^{d-1}(T - c_j)$ gives
+$\log[f']_z = \sum_{j=1}^{d-1} \log\delta_v(z, c_j)$ on $\AAone_v$.
+Because $\gamma(\KK_v) = 1$, the potential identity
+$\lhat_v(c_j) = \int_{\KK_v} \log\delta_v(z, c_j)\, d\mu_v(z)$~\cite[Theorem~10.18]{BakerRumely2010}
+yields the Lyapunov exponent
+\[
+  L_v := \int_{\KK_v} \log[f']_z\, d\mu_v(z)
+       = \sum_{j=1}^{d-1} \lhat_v(c_j)
+       \ge \max_{1 \le j \le d-1} \lhat_v(c_j)
+       = \lcrit{v}(f) = g_v.
+\]
+Moreover, every critical point $c_j$ lies in $E_v$: if $c_j \notin E_v$, then
+$\delta_v(z, c_j) = \delta_v(E_v, c_j) > e^{g_v}$ for all $z \in \KK_v \subseteq E_v$,
+forcing $\lhat_v(c_j) > g_v = \lcrit{v}(f)$, a contradiction. Hence
+$\delta_v(z, c_j) \le \diam(E_v) = e^{g_v}$ and $\log[f']_z \le (d-1)g_v$ everywhere on
+$\KK_v$. By multiplicativity of seminorms and $f_*\mu_v = \mu_v$, the function
+$Y_{m_0}(z) := \log[(f^{m_0})']_z = \sum_{k=0}^{m_0 - 1} \log[f']_{f^k(z)}$ satisfies
+$\int_{\KK_v} Y_{m_0}\, d\mu_v = m_0 L_v \ge m_0 g_v$ and $Y_{m_0} \le m_0(d-1)g_v$ on
+$\KK_v$. Writing $S_{\mathrm{exp}} := \{z \in \KK_v : Y_{m_0}(z) \ge \frac{1}{2}m_0 g_v\}$
+and $p := \mu_v(S_{\mathrm{exp}})$, we obtain
+\[
+  m_0 g_v \le \int_{\KK_v} Y_{m_0}\, d\mu_v
+          \le p \cdot m_0(d - 1) g_v + (1 - p)\cdot \frac{1}{2}m_0 g_v,
+\]
+whence $(2d - 3)p \ge 1$, i.e., $p \ge \frac{1}{2d - 3}$ (certified in Lean~4 as
+\texttt{lyapunov\_markov\_tail\_bound}). By~(a), every component $U$ of $E_{m_0}$ meeting
+$S_{\mathrm{exp}}$ satisfies $\log\diam(U) \le g_v - \frac{1}{2}m_0 g_v = (1 - m_0/2)g_v$.
+Since $(f^{m_0})^*\mu_v = d^{m_0}\mu_v$ implies $\mu_v(U) = d_U / d^{m_0}$ where $d_U$ is
+the multiplicity of $U$ in the listing of $E_{m_0}$,
+\[
+  \frac{\# I_{\mathrm{small}}}{d^{m_0}}
+  = \sum_{U : \log\diam(U) \le (1 - m_0/2)g_v} \mu_v(U)
+  \ge \mu_v(S_{\mathrm{exp}})
+  \ge \frac{1}{2d - 3}.
+\]
+
+(c) Since $v$ is a bad place, $E_1$ has at least two distinct disk components, each
+properly contained in $E_v$, and because $E_v$ is the smallest disk containing
+$\KK_v \subset E_1$, every component $B_{1, j}$ of $E_1$ admits another component
+$B_{1, s}$ with $\log\delta_v(B_{1,j}, B_{1,s}) = g_v$. The disk $B_{1,s}$ has
+multiplicity $d_s \ge 1$ in $E_1$, so its preimage in $E_{m_0}$ accounts for
+$d_s d^{m_0 - 1} \ge d^{m_0 - 1}$ indices $l \in \{1, \dots, d^{m_0}\}$, all satisfying
+$r_{i, l} = 1$ for every $i$ with $B_{m_0, i} \subseteq B_{1, j}$.
+\end{proof}
+
+\subsection{Step 2: Balanced $m_0$-Structures and a Four-Line Proof of Subclaim~(28)}
+Following~\cite[\S3, pp.~10--12]{Looper2021}, fix $m_0 \ge 1$ and put $M := d^{m_0}$.
+To accommodate arbitrary real log-radii in limits, work over a complete algebraically
+closed non-archimedean field $\Omega$ with value group $|\Omega^\times| = \RR_{>0}$ and
+infinite residue field (e.g., the Mal'cev--Neumann field $\CC((t^\RR))$). A matrix
+$\Sigma = (r_{i,j})_{1 \le i,j \le M} \in [-M, 1]^{M^2}$ is a \emph{balanced
+$m_0$-structure} if there exists a union $F_{m_0} = \bigcup_{i=1}^M b_{m_0, i} \subset \AAone_\Omega$
+of closed Berkovich disks with no $b_{m_0, i}$ properly contained in any $b_{m_0, j}$ such
+that (scaling $g_v = 1$):
+\begin{enumerate}[label=\textup{(B\arabic*)}]
+  \item $r_{i,j} = \log\delta_\Omega(b_{m_0,i}, b_{m_0,j})$ for all $1 \le i, j \le M$,
+  with $\max_{i,j} r_{i,j} = 1$;
+  \item $\log\gamma(F_{m_0}) = 1/M$, and the equilibrium measure $\mu$ of $F_{m_0}$
+  satisfies $\mu(b_{m_0,i}) = d_i / M$, where $d_i := \#\{j : b_{m_0,j} = b_{m_0,i}\}$.
+\end{enumerate}
+Let $W_{m_0} \subset [-M, 1]^{M^2}$ denote the space of all balanced $m_0$-structures, and
+let $W^{\mathrm{dyn}}_{m_0} \subseteq W_{m_0}$ be the closure of the balanced
+$m_0$-structures arising from $E_{m_0} = f^{-m_0}(E_v)$ for monic degree-$d$ polynomials
+$f \in \CC_v[z]$ at tame bad places $v \in M_K^0 \setminus S_d$ (these lie in $W_{m_0}$
+by~\cite[Lemma~3.3 and eq.~(24)]{Looper2021}).
+
+\begin{lemma}[Four-line Subclaim~(28) and compactness of $W_{m_0}$ and $W^{\mathrm{dyn}}_{m_0}$]\label{lem:compact-W}
+Let $m_0 \ge 1$ and $M = d^{m_0}$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item Suppose a real matrix $(r_{i,j})_{1 \le i,j \le M}$ satisfies symmetry
+  ($r_{i,j} = r_{j,i}$), diagonal minimality ($r_{i,i} \le r_{i,l}$), the ultrametric
+  inequality ($r_{j,l} \le \max\{r_{j,i}, r_{i,l}\}$), and equal Frostman row sums
+  $\sum_{l=1}^M r_{i,l} = 1$ for all $1 \le i \le M$. Whenever $r_{i,j} = r_{i,i}$, one
+  has $r_{j,l} = r_{i,l}$ for every $1 \le l \le M$, and in particular $r_{j,j} = r_{i,i}$.
+  \item The space $W_{m_0}$ is closed in $[-M, 1]^{M^2}$, hence compact.
+  \item The closure $W^{\mathrm{dyn}}_{m_0} \subseteq W_{m_0}$ is compact, and every
+  $\Sigma \in W^{\mathrm{dyn}}_{m_0}$ satisfies both~\eqref{eq:small-mass}
+  and~\eqref{eq:opp-wing}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Assume $r_{i,j} = r_{i,i}$. For every $l \in \{1, \dots, M\}$, ultrametricity,
+symmetry, and diagonal minimality give
+\[
+  r_{j, l} \le \max\{r_{j, i}, r_{i, l}\}
+           = \max\{r_{i, i}, r_{i, l}\}
+           = r_{i, l}.
+\]
+Summing over $l = 1, \dots, M$ gives
+$1 = \sum_{l=1}^M r_{j, l} \le \sum_{l=1}^M r_{i, l} = 1$.
+Since every summand satisfies $r_{j,l} \le r_{i,l}$ and the sums coincide, equality
+$r_{j,l} = r_{i,l}$ holds for every $l \in \{1, \dots, M\}$; setting $l = j$ gives
+$r_{j,j} = r_{i,j} = r_{i,i}$. (This 4-line argument replaces the 1.5-page induction
+of~\cite[pp.~20--21]{Looper2021} for arbitrary $M = d^{m_0}$ and is formalized in Lean~4
+as \texttt{subclaim28\_row\_equality}.)
+
+(b) For every $\Sigma^t \in W_{m_0}$, Frostman's theorem~\cite[Theorem~6.18]{BakerRumely2010}
+applied to $\mu_t$ on $F^t_{m_0}$ gives
+$\frac{1}{M}\sum_{l=1}^M r^t_{i,l} = -p_{\mu_t}(b^t_{m_0,i}) = \log\gamma(F^t_{m_0}) = \frac{1}{M}$,
+i.e., $\sum_{l=1}^M r^t_{i,l} = 1$ for all $i$. Every limit $\Sigma = \lim_{t\to\infty}\Sigma^t$
+in $[-M, 1]^{M^2}$ therefore inherits symmetry, diagonal minimality, ultrametricity,
+$\max_{i,j} r_{i,j} = 1$, and $\sum_{l=1}^M r_{i,l} = 1$. By~(a), the relation
+$i \sim j \iff r_{i,j} = r_{i,i}$ is an equivalence relation on $\{1, \dots, M\}$, with
+$r_{B, B'} > \max\{r_{B,B}, r_{B',B'}\}$ for distinct equivalence classes $B \ne B'$.
+Thus $d(B, B') := e^{r_{B, B'}}$ ($B \ne B'$) is a finite ultrametric on the set of
+classes $\BB(\Sigma)$, which embeds isometrically into $\Omega$ (by induction on
+$\#\BB(\Sigma)$, using $|\Omega^\times| = \RR_{>0}$ and the infinite residue field of
+$\Omega$), yielding centers $a_B \in \Omega$ with $|a_B - a_{B'}|_\Omega = e^{r_{B,B'}}$.
+The closed disks $b_{m_0, i} := B(a_{[i]}, e^{r_{i,i}})$ are pairwise disjoint for
+distinct classes, satisfy~(B1), and the measure $\mu$ assigning mass $d_B / M$ to the
+boundary point of each $B$ has constant potential $-1/M$ on $F_{m_0} = \bigcup B$ by
+$\sum_l r_{i,l} = 1$, hence is the equilibrium measure of $F_{m_0}$ with
+$\log\gamma(F_{m_0}) = 1/M$. Thus $\Sigma \in W_{m_0}$.
+
+(c) Both~\eqref{eq:small-mass} and~\eqref{eq:opp-wing} are finite unions/intersections of
+closed coordinate inequalities ($r_{i,i} \le 1 - m_0/2$ and $r_{i,l} \ge 1$ on $[-M, 1]^{M^2}$),
+so they persist on the closure $W^{\mathrm{dyn}}_{m_0}$.
+\end{proof}
+
+\subsection{Step 3: Open Quadruple-Mass Functional $Q(\Sigma, \vec{k})$}
+Fix $A > 0$ and let $m_0 := \max\{4, \lceil 2A \rceil + 2\}$ (so $m_0 \ge 4$ and
+$\frac{m_0}{2} - 1 \ge A$). Put $M := d^{m_0}$, let
+$K_{m_0} := \{\vec{k} \in [0, 1]^M : \sum_{i=1}^M k_i = 1\}$ be the compact probability
+simplex, and set $\tau_0 := \frac{1}{2(2d-3) d^{m_0+2}}$ as in~\eqref{eq:tau-def}.
+For $\Sigma = (r_{i,j}) \in W^{\mathrm{dyn}}_{m_0}$, define the open quadruple index set
+\begin{equation}\label{eq:G-open}
+  \GG(\Sigma) := \Bigl\{(i, j, l, s) \in \{1, \dots, M\}^4 :
+    r_{i,j} < \frac{3 - m_0}{2},\;
+    r_{i,l} > \frac{3}{4},\;
+    r_{i,s} > \frac{3}{4}\Bigr\},
+\end{equation}
+and the quadruple-mass functional
+\begin{equation}\label{eq:Q-func}
+  Q(\Sigma, \vec{k}) := \sum_{(i, j, l, s) \in \GG(\Sigma)} k_i k_j k_l k_s.
+\end{equation}
+
+\begin{lemma}[Properties of $Q(\Sigma, \vec{k})$ and cross-ratio gain]\label{lem:Q-props}
+Let $m_0 \ge 4$, $M = d^{m_0}$, and $\vec{l} := (1/M, \dots, 1/M) \in K_{m_0}$.
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item \emph{Lower semicontinuity and compact failure locus:} $Q$ is lower semicontinuous
+  on $W^{\mathrm{dyn}}_{m_0} \times K_{m_0}$, so the failure set
+  $S := \{(\Sigma, \vec{k}) \in W^{\mathrm{dyn}}_{m_0} \times K_{m_0} : Q(\Sigma, \vec{k}) \le \tau_0\}$
+  is compact and nonempty.
+  \item \emph{Disk-sum invariance:} For every $(\Sigma, \vec{k})$, $Q(\Sigma, \vec{k})$
+  depends only on the distinct-disk masses $K_B := \sum_{b_{m_0,i}=B} k_i$:
+  \[
+    Q(\Sigma, \vec{k})
+    = \sum_{(B_1, B_2, B_3, B_4) \in \overline{\GG}(\Sigma)} K_{B_1} K_{B_2} K_{B_3} K_{B_4},
+  \]
+  and for any two weight vectors $\vec{k}, \vec{k}' \in K_{m_0}$,
+  $|Q(\Sigma, \vec{k}) - Q(\Sigma, \vec{k}')| \le 4\sum_{B \in \BB(\Sigma)} |K_B - K'_B|$.
+  \item \emph{Equilibrium lower bound:} For every $\Sigma \in W^{\mathrm{dyn}}_{m_0}$,
+  $Q(\Sigma, \vec{l}) \ge 2\tau_0 > \tau_0$.
+  \item \emph{Cross-ratio gain on $\GG(\Sigma_{m_0})$:} Let $\Sigma_{m_0}$ be the balanced
+  $m_0$-structure of $E_{m_0}$ for $f$ at a tame bad place $v$. If
+  $(i, j, l, s) \in \GG(\Sigma_{m_0})$ and
+  $(a, b, p, q) \in B_{m_0, i} \times B_{m_0, j} \times B_{m_0, l} \times B_{m_0, s}$
+  with $a \ne b$ and $p \ne q$, then $\{a, b\} \cap \{p, q\} = \emptyset$,
+  $e^{(3/4)g_v} < |a - p|_v \le e^{g_v}$, $e^{(3/4)g_v} < |q - b|_v \le e^{g_v}$, and
+  \begin{equation}\label{eq:cr-gain-Q}
+    \log\left|\frac{(a - p)(q - b)}{(p - q)(b - a)}\right|_v
+    > \Bigl(\frac{m_0}{2} - 1\Bigr) g_v \ge A\, g_v.
+  \end{equation}
+  In particular, if $T_1 \subseteq E_{m_0}$ has empirical weights $\vec{k}_{T_1}$ with
+  $Q(\Sigma_{m_0}, \vec{k}_{T_1}) > \tau_0$, then at least $\tau_0 |T_1|^4 - 2|T_1|^3$
+  pairwise distinct quadruples $(a, b, p, q) \in T_1^4$ satisfy~\eqref{eq:cr-gain-Q}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Each indicator $\mathbf{1}_{(i,j,l,s) \in \GG(\Sigma)}$ is lower semicontinuous on
+$W^{\mathrm{dyn}}_{m_0}$ (strict coordinate inequalities) and nonnegative, while
+$k_i k_j k_l k_s \ge 0$ is continuous. Hence $Q$ is lower semicontinuous, and $S$ is
+closed in the compact product $W^{\mathrm{dyn}}_{m_0} \times K_{m_0}$, hence compact.
+Putting mass $1$ on a single small disk $B$ ($r_{B,B} \le 1 - m_0/2 \le -1 < 3/4$) yields
+$Q(\Sigma, \vec{k}) = 0 \le \tau_0$, so $S \ne \emptyset$.
+
+(b) If $b_{m_0, i} = b_{m_0, i'}$, then $r_{i, t} = r_{i', t}$ for all $t$, so membership
+in $\GG(\Sigma)$ depends only on the equivalence classes $(B_1, B_2, B_3, B_4)$, giving
+the disk-sum formula. The Lipschitz bound follows from the telescoping identity
+\[
+  K_{B_1}K_{B_2}K_{B_3}K_{B_4} - K'_{B_1}K'_{B_2}K'_{B_3}K'_{B_4}
+  = \sum_{r=1}^4 K'_{B_1}\cdots K'_{B_{r-1}}(K_{B_r} - K'_{B_r}) K_{B_{r+1}}\cdots K_{B_4}
+\]
+and $\sum_B K_B = \sum_B K'_B = 1$.
+
+(c) For $\Sigma \in W^{\mathrm{dyn}}_{m_0}$, let
+$\BB_{\mathrm{small}} := \{B \in \BB(\Sigma) : r_{B, B} \le 1 - m_0/2\}$.
+By Lemma~\ref{lem:compact-W}(c), $\sum_{B \in \BB_{\mathrm{small}}} L_B \ge \frac{1}{2d-3}$
+(where $L_B = d_B / M \ge 1/M$), and for each $B \in \BB_{\mathrm{small}}$ we have
+$r_{B, B} \le 1 - m_0/2 < \frac{3}{2} - \frac{m_0}{2}$ while
+$\sum_{r_{B, B'} = 1} L_{B'} \ge \frac{1}{d}$. Because $L_B^2 \ge \frac{1}{M} L_B$,
+\begin{align*}
+  Q(\Sigma, \vec{l})
+  &\ge \sum_{B \in \BB_{\mathrm{small}}} L_B^2
+       \Bigl(\sum_{r_{B, B'} = 1} L_{B'}\Bigr)^2 \\
+  &\ge \frac{1}{M}\Bigl(\sum_{B \in \BB_{\mathrm{small}}} L_B\Bigr)\frac{1}{d^2}
+   \ge \frac{1}{(2d - 3) d^{m_0 + 2}} = 2\tau_0
+\end{align*}
+(certified in Lean~4 as \texttt{quadruple\_equilibrium\_lower\_bound}).
+
+(d) Since $m_0 \ge 4$, we have $r_{i,i} \le r_{i,j} < \frac{3}{2} - \frac{m_0}{2} \le -\frac{1}{2} < \frac{3}{4} < r_{i,l}, r_{i,s}$.
+Thus $B_{m_0, i}$ is disjoint from both $B_{m_0, l}$ and $B_{m_0, s}$, so for any two
+disjoint closed non-archimedean disks the distance between points in opposite disks equals
+the disk separation: $|a - p|_v = \delta_v(B_{m_0, i}, B_{m_0, l}) > e^{(3/4)g_v}$ and
+$|a - q|_v = \delta_v(B_{m_0, i}, B_{m_0, s}) > e^{(3/4)g_v}$. Meanwhile
+$|a - b|_v \le \delta_v(B_{m_0, i}, B_{m_0, j}) < e^{(3/2 - m_0/2)g_v} \le e^{-(1/2)g_v}$.
+By the strong triangle inequality, $|q - b|_v = |(q - a) + (a - b)|_v = |a - q|_v > e^{(3/4)g_v}$
+(and similarly $|p - b|_v = |a - p|_v > e^{(3/4)g_v}$), forcing
+$\{a, b\} \cap \{p, q\} = \emptyset$. Finally, $|p - q|_v \le \diam(E_v) = e^{g_v}$ (and
+$|a - p|_v \le e^{g_v}$). Combining all four estimates gives
+\begin{align*}
+  \log\left|\frac{(a - p)(q - b)}{(p - q)(b - a)}\right|_v
+  &> \Bigl(\frac{3}{4} + \frac{3}{4} - 1 - \Bigl(\frac{3}{2} - \frac{m_0}{2}\Bigr)\Bigr) g_v \\
+  &= \Bigl(\frac{m_0}{2} - 1\Bigr) g_v \ge A\, g_v.
+\end{align*}
+The only coincidences among $(a, b, p, q)$ counted by $Q(\Sigma_{m_0}, \vec{k}_{T_1}) |T_1|^4$
+are $a = b$ or $p = q$, accounting for at most $2|T_1|^3$ quadruples.
+\end{proof}
+
+\subsection{Step 4: Exact Energy Identity, Merger-LSC, and Explicit Tree-Integral Deficit}
+
+\begin{theorem}[Proof of Theorem~\ref{thm:DP-energy}(a)--(b)]\label{thm:energy-decomp}
+Let $d \ge 2$, $m_0 \ge 1$, and $M = d^{m_0}$. For every balanced $m_0$-structure
+$\Sigma \in W_{m_0}$ and every $\vec{k} \in K_{m_0}$, the identities~\eqref{eq:exact-psi},
+\eqref{eq:merger-jump}, and~\eqref{eq:tree-integral} hold. In particular:
+\begin{enumerate}[label=\textup{(\alph*)}]
+  \item $\psi$ is lower semicontinuous on $W_{m_0} \times K_{m_0}$, while continuity fails
+  strictly at every non-proportional merger;
+  \item for every $(\Sigma, \vec{k}) \in W^{\mathrm{dyn}}_{m_0} \times K_{m_0}$ with
+  $Q(\Sigma, \vec{k}) \le \tau_0$ ($m_0 \ge 4$), one has the completely explicit,
+  compactness-free lower bound
+  \begin{equation}\label{eq:explicit-eta0}
+    \psi(\Sigma, \vec{k}) \ge \frac{\tau_0^2}{16\, d^{m_0}}
+    = \frac{1}{64(2d - 3)^2 d^{3m_0 + 4}} =: \eta_0(d, m_0) > 0.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $\{F_m\}_{m \ge m_0}$ be any $\Sigma$-mesh (existing by the disk-shrinking induction
+of~\cite[pp.~11--12]{Looper2021}, which applies verbatim for arbitrary $m_0 \ge 1$), with
+equilibrium measures $\mu_m$ on $F_m$ satisfying $\mu_m(B \cap F_m) = d_B / M = L_B$ and
+$\log\gamma(F_m)/g_v = d^{-m}$ for every $m \ge m_0$. For each distinct disk
+$B \in \BB(\Sigma)$, put $\tau_{B, m} := \log\gamma(B \cap F_m)/g_v$.
+
+\medskip
+\noindent\emph{Proof of~\eqref{eq:exact-psi} and finite-$m$ error.}
+Since distinct disks $B \ne B'$ are disjoint, $\delta_v(x, y) = e^{r_{B,B'} g_v}$ is
+constant on $(B \cap F_m) \times (B' \cap F_m)$, while the self-energy of the equilibrium
+measure on $B \cap F_m$ is $-\log\gamma(B \cap F_m) = -\tau_{B,m} g_v$. Hence the
+weighted measure $\mu_{\vec{k}, m}$ on $F_m$ has normalized energy
+\begin{equation}\label{eq:Im-raw}
+  \frac{I(\mu_{\vec{k}, m})}{g_v}
+  = -\sum_{B \in \BB} K_B^2 \tau_{B, m}
+    - \sum_{\substack{B, B' \in \BB \\ B \ne B'}} K_B K_{B'} r_{B, B'}.
+\end{equation}
+Applying Frostman's theorem to $\mu_m$ on $F_m$ at $x \in B \cap F_m$ yields
+\begin{align*}
+  \frac{1}{d^m} &= \frac{\log\gamma(F_m)}{g_v}
+  = \frac{d_B}{M}\tau_{B, m} + \sum_{B' \ne B} \frac{d_{B'}}{M} r_{B, B'}, \\
+  \text{i.e.,}\qquad
+  d_B \tau_{B, m} &+ \sum_{B' \ne B} d_{B'} r_{B, B'} = d^{m_0 - m}.
+\end{align*}
+At $m = m_0$, $B \cap F_{m_0} = B$ is a disk so $\tau_{B, m_0} = r_{B, B}$, giving
+$d_B r_{B, B} + \sum_{B' \ne B} d_{B'} r_{B, B'} = 1$. Subtracting the two equations
+yields the exact formula
+\[
+  \tau_{B, m} = r_{B, B} - \frac{1 - d^{m_0 - m}}{d_B}.
+\]
+Substituting into~\eqref{eq:Im-raw} produces
+\begin{equation}\label{eq:Im-exact}
+  \frac{I(\mu_{\vec{k}, m})}{g_v}
+  = (1 - d^{m_0 - m})\sum_{B \in \BB} \frac{K_B^2}{d_B}
+    - \sum_{B, B' \in \BB} K_B K_{B'} r_{B, B'}.
+\end{equation}
+Letting $m \to \infty$ gives~\eqref{eq:exact-psi}, and subtracting~\eqref{eq:Im-exact}
+from~\eqref{eq:exact-psi} gives the exact finite-$m$ error
+$d^{m_0 - m}\sum_B K_B^2/d_B \in [0, d^{m_0 - m}]$.
+
+\medskip
+\noindent\emph{Proof of~\eqref{eq:merger-jump} (Merger-LSC).}
+Note that $\sum_{B, B'} K_B K_{B'} r_{B, B'} = \sum_{i,j=1}^M k_i k_j r_{i,j}$ is a
+polynomial in $(\Sigma, \vec{k})$, hence continuous on $W_{m_0} \times K_{m_0}$. Now let
+$(\Sigma^t, \vec{k}^t) \to (\Sigma, \vec{k})$. Whenever $i \not\sim_\Sigma j$, we have
+$r_{i,j} > r_{i,i}$, so $r^t_{i,j} > r^t_{i,i}$ for all sufficiently large $t$, meaning
+$i \not\sim_{\Sigma^t} j$. Thus, for all large $t$, the disk partition $\BB(\Sigma^t)$
+refines $\BB(\Sigma)$: each disk $B \in \BB(\Sigma)$ is the union of finitely many
+pre-merger disks $\{B^t_a\}$ with $\sum_a d(B^t_a) = d_B$ and
+$\sum_a K^t_{B^t_a} = K^t_B \to K_B$. By the Cauchy--Schwarz inequality (Engel's form,
+certified in Lean~4 for arbitrary $q$-disk mergers as
+\texttt{cauchy\_schwarz\_merger\_general}),
+\begin{align*}
+  \sum_{B^t_a \subseteq B} \frac{(K^t_{B^t_a})^2}{d(B^t_a)}
+  &\ge \frac{\bigl(\sum_a K^t_{B^t_a}\bigr)^2}{\sum_a d(B^t_a)}
+   = \frac{(K^t_B)^2}{d_B},
+\end{align*}
+with strict inequality whenever the ratios $K^t_{B^t_a}/d(B^t_a)$ are not all equal.
+Summing over $B \in \BB(\Sigma)$ and taking $\liminf_{t \to \infty}$ yields~\eqref{eq:merger-jump}
+and lower semicontinuity of $\psi$.
+
+\medskip
+\noindent\emph{Proof of~\eqref{eq:tree-integral} and~\eqref{eq:explicit-eta0}.}
+Write $K_B = L_B + \delta_B$, where $L_B = d_B / M$ and $\sum_{B \in \BB} \delta_B = 0$.
+Expanding~\eqref{eq:exact-psi} and using the Frostman identity
+$\sum_{B'} L_{B'} r_{B, B'} = \frac{1}{M}$ for every $B \in \BB$:
+\begin{align*}
+  \psi(\Sigma, \vec{k})
+  &= \sum_B \frac{L_B^2 + 2 L_B \delta_B + \delta_B^2}{d_B} \\
+  &\quad - \sum_{B, B'} (L_B L_{B'} + 2 L_{B'} \delta_B + \delta_B \delta_{B'}) r_{B, B'} \\
+  &= \Bigl(\frac{1}{M} + \frac{2}{M}\sum_B \delta_B + \sum_B \frac{\delta_B^2}{d_B}\Bigr) \\
+  &\quad - \Bigl(\frac{1}{M} + \frac{2}{M}\sum_B \delta_B + \sum_{B, B'} \delta_B \delta_{B'} r_{B, B'}\Bigr) \\
+  &= \sum_{B \in \BB} \frac{\delta_B^2}{d_B}
+     - \sum_{B, B' \in \BB} \delta_B \delta_{B'} r_{B, B'}.
+\end{align*}
+Set $R_0 := \min_{B \in \BB} r_{B, B}$. For each $t \in [R_0, 1]$, put
+$\BB(t) := \{B \in \BB : r_{B, B} \le t\}$. By symmetry and the ultrametric inequality
+($r_{B, B''} \le \max\{r_{B, B'}, r_{B', B''}\}$), the relation $r_{B, B'} \le t$ is an
+equivalence relation on $\BB(t)$, partitioning $\BB(t)$ into clusters
+$C \in \mathcal{P}(t)$. Moreover, if $B \notin \BB(t)$ or $B' \notin \BB(t)$, then
+$r_{B, B'} \ge \max\{r_{B, B}, r_{B', B'}\} > t$, so
+$\mathbf{1}_{\{r_{B, B'} \le t\}} = \sum_{C \in \mathcal{P}(t)} \mathbf{1}_C(B)\mathbf{1}_C(B')$
+holds for \emph{all} $B, B' \in \BB$ (including $B = B'$). Integrating over $t \in [R_0, 1]$
+gives $1 - r_{B, B'} = \int_{R_0}^1 \mathbf{1}_{\{r_{B, B'} \le t\}}\, dt$ for all
+$B, B' \in \BB$. Multiplying by $\delta_B \delta_{B'}$, summing over $B, B' \in \BB$,
+and using $\sum_B \delta_B = 0$ yields
+\begin{align*}
+  -\sum_{B, B' \in \BB} \delta_B \delta_{B'} r_{B, B'}
+  &= \sum_{B, B' \in \BB} \delta_B \delta_{B'} (1 - r_{B, B'}) \\
+  &= \int_{R_0}^{1} \sum_{C \in \mathcal{P}(t)}
+       \Bigl(\sum_{B \in C} \delta_B\Bigr)^2 dt \ge 0.
+\end{align*}
+This proves the exact identity~\eqref{eq:tree-integral}. The final inequality
+in~\eqref{eq:tree-integral} follows from Cauchy--Schwarz:
+\begin{align*}
+  \Bigl(\sum_{B \in \BB} |\delta_B|\Bigr)^2
+  &= \Bigl(\sum_{B \in \BB} \frac{|\delta_B|}{\sqrt{d_B}} \sqrt{d_B}\Bigr)^2 \\
+  &\le \Bigl(\sum_{B \in \BB} \frac{\delta_B^2}{d_B}\Bigr)
+       \Bigl(\sum_{B \in \BB} d_B\Bigr) \\
+  &= M \sum_{B \in \BB} \frac{\delta_B^2}{d_B}
+   \le M\, \psi(\Sigma, \vec{k})
+\end{align*}
+(certified in Lean~4 as \texttt{explicit\_l1\_quadratic\_deficit}).
+
+Finally, if $(\Sigma, \vec{k}) \in W^{\mathrm{dyn}}_{m_0} \times K_{m_0}$ satisfies
+$Q(\Sigma, \vec{k}) \le \tau_0$, then Lemma~\ref{lem:Q-props}(b)--(c) gives
+$4\sum_B |K_B - L_B| \ge Q(\Sigma, \vec{l}) - Q(\Sigma, \vec{k}) \ge 2\tau_0 - \tau_0 = \tau_0$,
+so~\eqref{eq:tree-integral} immediately gives
+$\psi(\Sigma, \vec{k}) \ge \frac{1}{M}\bigl(\frac{\tau_0}{4}\bigr)^2 = \frac{\tau_0^2}{16 d^{m_0}} = \eta_0(d, m_0)$,
+proving~\eqref{eq:explicit-eta0}. (Note that the compactness proof via Merger-LSC on the
+compact failure set $S$ also independently implies $\min_S \psi > 0$ by uniqueness of the
+equilibrium measure on $T_{\Sigma^*} = \bigcap_{m \ge m_0} F_m$; the tree-integral
+decomposition~\eqref{eq:tree-integral} upgrades this qualitative positivity to the
+explicit closed form $\eta_0(d, m_0)$.)
+\end{proof}
+
+\begin{example}[Explicit counterexample to continuity in~\cite{Looper2021}, p.~18]\label{ex:looper-p18}
+Take $d = 3$, $m_0 = 1$. Consider the limit balanced $1$-structure $\Sigma$ with two
+distinct disks $B_1$ (multiplicity $2$, $r_{1,1} = 0$) and $B_2$ (multiplicity $1$,
+$r_{2,2} = -1$, $r_{1,2} = 1$), and equilibrium weights $K = (2/3, 1/3)$, so
+$\psi(\Sigma, K) = 0$. For $\epsilon \in (0, 1)$, split $B_1$ into two disks
+$B_{1a}^\epsilon, B_{1b}^\epsilon$ of multiplicity $1$ at mutual height $\epsilon$ with
+diagonal radii $-\epsilon$ (check Frostman: $-\epsilon + \epsilon + 1 = 1$,
+$1 + 1 - 1 = 1$), and assign weights $\vec{k}^\epsilon = (2/3, 0, 1/3)$. Then
+$(\Sigma^\epsilon, \vec{k}^\epsilon) \to (\Sigma, \vec{k})$ as $\epsilon \to 0^+$, yet
+\begin{align*}
+  \psi(\Sigma^\epsilon, \vec{k}^\epsilon)
+  &= \Bigl(\frac{4}{9} + 0 + \frac{1}{9}\Bigr)
+     - \Bigl(-\frac{4}{9}\epsilon + \frac{4}{9} - \frac{1}{9}\Bigr) \\
+  &= \frac{2}{9} + \frac{4}{9}\epsilon
+   \xrightarrow{\epsilon \to 0^+} \frac{2}{9} > 0 = \psi(\Sigma, \vec{k}),
+\end{align*}
+matching the exact Cauchy--Schwarz jump $\Delta\psi = \frac{(2/3)^2}{1} + \frac{0^2}{1} - \frac{(2/3)^2}{2} = \frac{2}{9}$
+of~\eqref{eq:merger-jump} (certified in Lean~4 as
+\texttt{looper\_p18\_continuity\_counterexample}).
+\end{example}
+
+\subsection{Step 5: Local Energy Dichotomy and Global Product Formula (Proof of Theorem~\ref{thm:DP-energy}(c))}
+
+\begin{proposition}[Local depth-$A$ energy dichotomy]\label{prop:local-DP}
+Let $d \ge 2$, $m_0 \ge 4$, and let $\tau_0 = \frac{1}{2(2d-3)d^{m_0+2}}$,
+$\tau = \tau_0 / 2$, $\eta_0 = \frac{1}{64(2d-3)^2 d^{3m_0+4}}$ be as above.
+Set $\zeta_2 := \min\{\frac{1}{16}, \frac{\eta_0}{32}\}$, choose an even integer
+$m_2 \ge 2 m_0$ such that
+\[
+  d^{-m_2 / 2} < \zeta_2, \qquad d^{m_0 - m_2/2} \le \frac{\eta_0}{4},
+  \qquad 6 d^{-m_2} \le \frac{\eta_0}{16},
+\]
+put $\tau_2(d, m_0) := d^{-m_2}$, and put
+\begin{align*}
+  N_2(d, m_0) := \max\Bigl\{&\Bigl\lceil \frac{8}{\tau_0} \Bigr\rceil,\;
+    \Bigl\lceil \frac{2}{\zeta_2} \Bigr\rceil, \\
+    &\Bigl\lceil \frac{1}{1 - \zeta_2}\Bigl(1 + \frac{4(d^{m_2/2} + 1)}{\eta_0}\Bigr)
+    \Bigr\rceil\Bigr\}.
+\end{align*}
+Let $v \in M_K^0 \setminus S_d$ be a bad place of a monic degree-$d$ polynomial
+$f \in \CC_v[z]$ with splitting radius $g_v > 0$, and let $T \subset \CC_v$ be a finite
+set of size $n = |T| \ge N_2(d, m_0)$ with $a_v(T) \le \tau_2(d, m_0) g_v$. Then either:
+\begin{enumerate}[label=\textup{(\roman*)}]
+  \item at least $\tau n^4$ pairwise distinct ordered quadruples $(a, b, p, q) \in T^4$
+  satisfy~\eqref{eq:DP-gain} with $e^{(3/4)g_v} < |a - p|_v \le e^{g_v}$; or
+  \item $\log d_v(T) \le -\frac{\eta_0}{8}\, g_v$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Write $m' := m_2 / 2 \ge m_0$, and partition $T = T_1 \sqcup T_2 \sqcup T_3$ exactly as
+in Lemma~\ref{lem:univ-upper} (with $\zeta_2$ and $m_2$), so $|T_1| \ge (1 - \zeta_2)n$,
+$|T_2|, |T_3| \le \zeta_2 n$, and $T_1 \subseteq E_{m',v} \subseteq E_{m_0, v}$.
+Let $\vec{k}_{T_1} \in K_{m_0}$ be the empirical level-$m_0$ weight vector of $T_1$
+(assigning $k_i = |T_1 \cap B_{m_0,i}| / (d_i |T_1|)$ so $K_B = |T_1 \cap B| / |T_1|$).
+
+If $Q(\Sigma_{m_0}, \vec{k}_{T_1}) > \tau_0$, then Lemma~\ref{lem:Q-props}(d) yields at
+least $\tau_0 |T_1|^4 - 2|T_1|^3$ pairwise distinct quadruples in $T_1^4 \subseteq T^4$
+satisfying~\eqref{eq:DP-gain} and $e^{(3/4)g_v} < |a - p|_v \le e^{g_v}$. Since
+$\zeta_2 \le \frac{1}{16}$ implies $(1 - \zeta_2)^4 > \frac{3}{4}$ and
+$n \ge 8/\tau_0$ implies $2n^3 \le \frac{1}{4}\tau_0 n^4$, we get at least
+$(\frac{3}{4}\tau_0 - \frac{1}{4}\tau_0)n^4 = \tau n^4$ such quadruples, establishing~(i).
+
+Suppose instead that $Q(\Sigma_{m_0}, \vec{k}_{T_1}) \le \tau_0$. By
+Theorem~\ref{thm:energy-decomp}(b), $\psi(\Sigma_{m_0}, \vec{k}_{T_1}) \ge \eta_0$.
+Because $\mu_{m', T_1}$ and $\mu_{\vec{k}_{T_1}, m'}$ assign the same total mass $K_B$ to
+each distinct level-$m_0$ disk $B \cap E_{m',v}$ (where mutual distances between distinct
+level-$m_0$ disks are constant), minimizing the self-energy on each $B \cap E_{m',v}$ by
+its equilibrium measure yields $I(\mu_{m', T_1}) \ge I(\mu_{\vec{k}_{T_1}, m'})$.
+Combining~\eqref{eq:claim25-explicit} with the finite-$m'$ identity of
+Theorem~\ref{thm:DP-energy}(a) gives
+\begin{align*}
+  \log d_v(T_1)
+  &\le \Bigl(-\psi(\Sigma_{m_0}, \vec{k}_{T_1}) + d^{m_0 - m'}
+       + \frac{d^{m'} + 1}{|T_1| - 1}\Bigr) g_v \\
+  &\le \Bigl(-\eta_0 + \frac{\eta_0}{4} + \frac{\eta_0}{4}\Bigr) g_v
+   = -\frac{\eta_0}{2}\, g_v.
+\end{align*}
+Since $|T_1| \ge (1 - \zeta_2)n$ and $n \ge 2/\zeta_2$, we have
+$\frac{|T_1|(|T_1|-1)}{n(n-1)} \ge (1 - 2\zeta_2)^2 \ge \frac{1}{2}$, so
+$\frac{2}{n(n-1)}(T_1, T_1) \le -\frac{\eta_0}{4} g_v$. Adding the $T_2$ and $T_3$ bounds
+from Lemma~\ref{lem:univ-upper} gives
+\begin{align*}
+  \log d_v(T)
+  &\le \Bigl(-\frac{\eta_0}{4} + 2\zeta_2 + 6 d^{-m_2}\Bigr) g_v \\
+  &\le \Bigl(-\frac{\eta_0}{4} + \frac{\eta_0}{16} + \frac{\eta_0}{16}\Bigr) g_v
+   = -\frac{\eta_0}{8}\, g_v,
+\end{align*}
+establishing~(ii).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:DP-energy}(c)]
+Put $m_0 := \max\{4, \lceil 2A \rceil + 2\}$, $\eta_0 := \frac{1}{64(2d-3)^2 d^{3m_0+4}}$,
+and $\eta_1 := \frac{\eta_0}{8}$. Set
+\begin{align*}
+  \xi &:= \frac{(1 - \delta)\eta_1}{32}, \qquad
+  \epsilon_1 := \frac{(1 - \delta)\eta_1}{16}, \\
+  M_1 &:= \frac{32\, C_{\mathrm{tot}}(d)}{9(1 - \delta)\eta_1} + 1.
+\end{align*}
+Note that $\xi < \frac{1}{8}$, so $\frac{1 - \xi}{2} > \frac{7}{16}$. Let
+$\tau_1 := \tau_1(d, \epsilon_1)$, $N_1 := N_1(d, \epsilon_1)$ come from
+Lemma~\ref{lem:univ-upper}; let $\tau_2 := \tau_2(d, m_0)$, $N_2 := N_2(d, m_0)$ come
+from Proposition~\ref{prop:local-DP}; put $\tau_{\mathrm{loc}} := \min\{\tau_1, \tau_2\}$.
+Invoke Proposition~\ref{prop:conc} with $(d, D, \xi, D(1+\pi(d)), M_1)$ to obtain
+$N_{\mathrm{conc}}$ and $\kappa_{\mathrm{conc}}$, and fix
+\begin{align*}
+  N_{\mathrm{DP}} &:= \max\{N_{\mathrm{conc}}, N_1, N_2\}, \\
+  \kappa_{\mathrm{DP}} &:= \min\Bigl\{\kappa_{\mathrm{conc}},\;
+    \frac{(1 - \delta)(1 - \xi)\tau_{\mathrm{loc}}}{4}, \\
+  &\qquad\qquad
+    \frac{(1 - \delta)\eta_1}{16(6 + 1/\tau_{\mathrm{loc}})}\Bigr\}.
+\end{align*}
+Let $f \in K[z]$ be monic centered of degree $d$ with $[K:\QQ] \le D$, and let
+$T \subset K$ satisfy $|T| \ge N_{\mathrm{DP}}$ and
+$\frac{1}{|T|}\sum_{t \in T}\hhat_f(t) \le \kappa_{\mathrm{DP}}\max\{1, \hcrit(f)\}$.
+By Proposition~\ref{prop:conc} applied to $S = M_K^\infty \cup S_d$, we have
+$\hcrit(f) \ge M_1 \ge 1$ and $\sum_{v \in M_K^\infty \cup S_d} r_v \lcrit{v}(f) < \xi\hcrit(f)$,
+so $L := \sum_{v \in M_K^0 \setminus S_d} r_v g_v > (1 - \xi)\hcrit(f)$.
+
+Let $B := \{v \in M_K^0 \setminus S_d : v \text{ bad}\}$, and set
+$B_1 := \{v \in B : a_v(T) \le \tau_{\mathrm{loc}} g_v\}$ and
+$B_{\mathrm{exc}} := B \setminus B_1$. By Markov's inequality,
+\begin{align*}
+  \sum_{v \in B_{\mathrm{exc}}} r_v g_v
+  &< \frac{1}{\tau_{\mathrm{loc}}}\sum_{v \in B_{\mathrm{exc}}} r_v a_v(T) \\
+  &\le \frac{\kappa_{\mathrm{DP}}}{\tau_{\mathrm{loc}}}\hcrit(f)
+   \le \frac{1 - \delta}{4} L.
+\end{align*}
+Let $B_{\mathrm{fail}} \subseteq B_1$ be the set of places $v \in B_1$ where alternative~(i)
+of Proposition~\ref{prop:local-DP} fails. Suppose for contradiction that
+$\sum_{v \in B_{\mathrm{fail}}} r_v g_v > \frac{1 - \delta}{2} L$. Apply the
+$M_K$-product formula $0 = \sum_{v \in M_K} r_v \log d_v(T)$ across the five regions of
+$M_K$:
+\begin{itemize}
+  \item $B_{\mathrm{fail}}$: by Proposition~\ref{prop:local-DP}(ii), contributes
+  $\le -\eta_1 \frac{1-\delta}{2} L \le -\frac{7}{16}(1-\delta)\eta_1 \hcrit(f)$.
+  \item $B_1 \setminus B_{\mathrm{fail}}$: by Lemma~\ref{lem:univ-upper}, contributes
+  $\le \epsilon_1 \hcrit(f) = \frac{1}{16}(1-\delta)\eta_1 \hcrit(f)$.
+  \item $B_{\mathrm{exc}}$: contributes $\le (2 + \tau_{\mathrm{loc}}^{-1})\kappa_{\mathrm{DP}}\hcrit(f)$.
+  \item Good $v \in M_K^0 \setminus S_d$: contributes $\le 2\kappa_{\mathrm{DP}}\hcrit(f)$.
+  \item $M_K^\infty \cup S_d$: by~\eqref{eq:diff-loc}, contributes
+  $\le (2\kappa_{\mathrm{DP}} + \xi)\hcrit(f) + C_{\mathrm{tot}}(d)$.
+\end{itemize}
+Summing all five bounds (using $(6 + \tau_{\mathrm{loc}}^{-1})\kappa_{\mathrm{DP}} \le \frac{1}{16}(1-\delta)\eta_1$
+and $\xi = \frac{1}{32}(1-\delta)\eta_1$; certified in Lean~4 as
+\texttt{global\_dp\_negative\_slope}) yields
+\begin{align*}
+  0 &\le \Bigl(-\frac{7}{16} + \frac{1}{16} + \frac{1}{16} + \frac{1}{32}\Bigr)
+        (1 - \delta)\eta_1 \hcrit(f) + C_{\mathrm{tot}}(d) \\
+    &= -\frac{9}{32}(1 - \delta)\eta_1 \hcrit(f) + C_{\mathrm{tot}}(d) < 0,
+\end{align*}
+contradicting $\hcrit(f) \ge M_1$. Therefore $\Sigma := B_1 \setminus B_{\mathrm{fail}}$
+satisfies $\sum_{v \in \Sigma} r_v g_v > (1 - \frac{1-\delta}{4} - \frac{1-\delta}{2})L > \delta L$,
+so $\Sigma$ is a $\delta$-slice of tame bad places. Finally, at every $v \in \Sigma$,
+any witnessing quadruple $(a, b, p, q) \in T^4 \subset K^4$ has $a - p \in K^\times$ with
+$1 < e^{(3/4)g_v} < |a - p|_v \le e^{g_v}$, whence
+$N_v = r_v\log|\pi_v^{-1}|_v \le r_v\log|a - p|_v \le r_v g_v = r_v \lcrit{v}(f)$.
+\end{proof}
+
+
+% ============================================================================
+\section{Dynamically Generated Field Descent and Proofs of Theorems~\ref{thm:main-ub} and~\ref{thm:main-lang}}\label{sec:proofs}
+% ============================================================================
+
+\subsection{Discriminant of the Dynamically Generated Field}
+We first recall the elementary Hadamard bound relating the root discriminant of a number
+field to the Weil height of a primitive element~\cite[Lemma~5.1]{Pham2026UnicriticalVojta}.
+
+\begin{lemma}[Discriminant and height of a generator]\label{lem:hadamard}
+Let $F = \QQ(\gamma)$ be a number field of degree $n = [F:\QQ] \ge 1$. Then
+\[
+  d_F \le \log n + n(n - 1)\, h(\gamma).
+\]
+\end{lemma}
+
+\begin{proof}
+For $n = 1$ both sides vanish. For $n \ge 2$, let $G(x) = a_0 x^n + \cdots + a_n \in \ZZ[x]$
+($a_0 > 0$) be the primitive minimal polynomial of $\gamma$ with Mahler measure
+$M(G) = e^{n h(\gamma)}$. Scaling each row of the Vandermonde matrix by
+$\max\{1, |\gamma_i|\}^{-(n-1)}$ and applying Hadamard's inequality gives
+$|\Disc(G)| \le n^n M(G)^{2n-2}$. The algebraic integer $a_0 \gamma$ has discriminant
+$a_0^{(n-1)(n-2)}\Disc(G)$ divisible by $\Disc(F)$; taking logarithms, dividing by $n$,
+and using $\log a_0 \le \log M(G) = n h(\gamma)$ yields the bound.
+\end{proof}
+
+\begin{lemma}[Discriminant of $\QQ(b_{d-2}, \dots, b_0, T')$]\label{lem:field-desc-gen}
+Let $d \ge 2$, $D_1 \ge 1$, and let
+$g(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in \overline{\QQ}[z]$ be a monic centered
+polynomial. Let $T' \subset \overline{\QQ}$ be a finite set such that
+$L_0 := \QQ(b_{d-2}, \dots, b_0, T')$ has degree $[L_0:\QQ] \le D_1$, and suppose
+$\hhat_g(t) \le \mu\, \hcrit(g)$ for every $t \in T'$ (where $\mu \ge 0$). Set
+$r := \lfloor \log_2 D_1 \rfloor$ and $\mu_d := \max\{d, 1 + \mu\}$. Then
+\begin{equation}\label{eq:field-desc-gen}
+  d_{L_0} \le \Lambda_\mu(d, D_1)\, \hcrit(g) + C_3(d, D_1, \mu),
+  \qquad
+  \Lambda_\mu(d, D_1) := D_1(D_1 - 1)\, \mu_d\, \lfloor \log_2 D_1 \rfloor,
+\end{equation}
+where $C_3(d, D_1, \mu) := \log D_1 + D_1(D_1-1)\bigl(r(d\, C_{\mathrm{Ing}}(d) + \log 2 + 2\log D_1) + \log\max\{1, r\}\bigr)$.
+In particular, $\Lambda_0(d, D_1) = D_1(D_1-1) d \lfloor \log_2 D_1 \rfloor$ for
+preperiodic $T'$ ($\mu = 0$), and
+$\Lambda_2(d, D_1) = D_1(D_1-1)\max\{d, 3\}\lfloor \log_2 D_1 \rfloor$ for $\mu = 2$.
+\end{lemma}
+
+\begin{proof}
+If $L_0 = \QQ$ ($D_1 = 1$ or $r = 0$), then $d_{L_0} = 0$ and~\eqref{eq:field-desc-gen}
+is trivial. Assume $[L_0:\QQ] \ge 2$. Build a strictly ascending tower
+$\QQ = F_0 \subsetneq F_1 \subsetneq \cdots \subsetneq F_{r_0} = L_0$ by adjoining
+elements $\alpha_j \in (\{b_{d-2}, \dots, b_0\} \cup T') \setminus F_{j-1}$ one at a time.
+Each step at least doubles the degree, so $1 \le r_0 \le r = \lfloor \log_2 D_1 \rfloor$.
+By Lemma~\ref{lem:mc-local}(c), every generator $\alpha_j$ satisfies
+\[
+  h(\alpha_j) \le \mu_d\, \hcrit(g) + d\, C_{\mathrm{Ing}}(d) + \log 2.
+\]
+For $\vec{n} = (n_1, \dots, n_{r_0}) \in \{1, \dots, D_1^2\}^{r_0}$, put
+$\gamma_{\vec{n}} := \sum_{j=1}^{r_0} n_j \alpha_j \in L_0$. For each of the at most
+$\frac{1}{2}D_1(D_1 - 1) < D_1^2$ unordered pairs of distinct embeddings
+$\sigma \ne \tau : L_0 \hookrightarrow \CC$, the linear form
+$\vec{n} \mapsto \sum_{j=1}^{r_0} n_j (\sigma(\alpha_j) - \tau(\alpha_j))$ is nonzero
+(since $\alpha_1, \dots, \alpha_{r_0}$ generate $L_0$) and thus vanishes on at most
+$D_1^{2(r_0 - 1)}$ points of $\{1, \dots, D_1^2\}^{r_0}$. Hence some $\gamma = \gamma_{\vec{n}}$
+is a primitive element of $L_0$. By the triangle inequality for Weil heights,
+\begin{align*}
+  h(\gamma)
+  &\le \sum_{j=1}^{r_0}\bigl(h(\alpha_j) + \log n_j\bigr) + \log r_0 \\
+  &\le r \mu_d\, \hcrit(g)
+       + r\bigl(d\, C_{\mathrm{Ing}}(d) + \log 2 + 2\log D_1\bigr) + \log r.
+\end{align*}
+Applying Lemma~\ref{lem:hadamard} with $[L_0:\QQ] \le D_1$ yields~\eqref{eq:field-desc-gen}.
+\end{proof}
+
+\subsection{Proofs of Theorems~\ref{thm:main-lang} and~\ref{thm:main-ub}}
+Theorem~\ref{thm:main-ub} is an immediate corollary of Theorem~\ref{thm:main-lang} (taking
+$T = \PrePer(f, K)$, whose elements have $\hhat_f(t) = 0$); we therefore give the complete
+6-step proof of Theorem~\ref{thm:main-lang} first and note the sharper preperiodic
+parameters for Theorem~\ref{thm:main-ub}.
+
+\begin{proof}[Proof of Theorems~\ref{thm:main-lang} and~\ref{thm:main-ub}]
+Fix $d \ge 2$ and $D \ge 1$. Put $D_1 := (d - 1)D$. By Lemma~\ref{lem:monic-centered},
+conjugating $f \in K[z]$ ($[K:\QQ] \le D$) to a monic centered polynomial
+$g(z) = z^d + b_{d-2}z^{d-2} + \cdots + b_0 \in L[z]$ over $L = K(a_d^{1/(d-1)})$
+($[L:\QQ] \le D_1$) preserves $|T|$, $\hcrit(f) = \hcrit(g)$, and the average canonical
+height of $T$. It therefore suffices to prove Theorem~\ref{thm:main-lang} for monic
+centered polynomials $g \in L[z]$ over number fields $L$ with $[L:\QQ] \le D_1$.
+
+\medskip
+\noindent\textbf{Step 1 (Parameters, depending only on $(d, D)$).}
+Let $\Lambda := \Lambda_2(d, D_1) = D_1(D_1-1)\max\{d, 3\}\lfloor \log_2 D_1 \rfloor$ and
+$C_3 := C_3(d, D_1, 2)$ from Lemma~\ref{lem:field-desc-gen} (for Theorem~\ref{thm:main-ub}
+alone, one may take $\mu = 0$ and the smaller $\Lambda_0(d, D_1)$). Set
+\begin{equation}\label{eq:m0-choice}
+  m_0 := \max\{4,\; 4\Lambda + 8\} = 4\Lambda + 8,
+  \qquad
+  A := \frac{m_0}{2} - 1 = 2\Lambda + 3,
+\end{equation}
+and let $\tau := \frac{1}{4(2d-3) d^{m_0+2}}$ be the density constant of
+Theorem~\ref{thm:DP-energy}(c). For rational $\varepsilon \in (0, 1/8]$, define
+$k(\varepsilon) := \lceil \log(\varepsilon^2/2) / \log(1 - \tau) \rceil$. Because
+$\varepsilon k(\varepsilon) \to 0$ as $\varepsilon \to 0^+$, fix a rational
+$\varepsilon \in (0, 1/8]$ satisfying
+\begin{equation}\label{eq:eps-step1}
+  \varepsilon\bigl(3A + 2d + 2k(\varepsilon)\bigr) \le 1,
+\end{equation}
+and put $k := k(\varepsilon)$, $n := 2k + 1$, $\varepsilon' := \varepsilon^2 / 2$, and
+$\delta := 1 - \varepsilon^2 / 4$ (noting $\delta(1 - \varepsilon') > 1 - \varepsilon^2$).
+
+Let $Z = Z_{n, D_1, \varepsilon} \subsetneq H \subset \PP^{2k}$ and
+$C = C(n, D_1, \varepsilon)$ be supplied by Proposition~\ref{prop:vojta-abcd} (for degree
+bound $D_1$). Fix a nonzero homogeneous form $g_Z \in \QQ[Z_1, \dots, Z_n]$ of degree
+$\delta_g \ge 1$ vanishing on $Z$ and not identically on $H$, and let
+$m_1, \dots, m_k \in \{1, \dots, \delta_g + 1\}$ be supplied by Proposition~\ref{prop:avoidZ}(a);
+put $M := \sum_{j=1}^k m_j$. For any field $L_0$ with $[L_0:\QQ] \le D_1$, let
+$S_1(L_0) \subset M_{L_0}$ consist of $M_{L_0}^\infty$ together with all finite places
+dividing $M \prod_{j=1}^k m_j$, and let $S(L_0) := S_d(L_0) \cup S_1(L_0)$; then
+$|S(L_0)| \le s := D_1\bigl(1 + \pi(d) + \omega(M\prod_{j=1}^k m_j)\bigr)$, depending only
+on $(d, D)$. Put
+\[
+  C_4 := 2 C_3 + C + 3\log M + 2\sum_{j=1}^k \log m_j.
+\]
+
+\medskip
+\noindent\textbf{Step 2 (Dynamical inputs and field descent).}
+Invoke:
+\begin{itemize}
+  \item Proposition~\ref{prop:conc} with $(d, D_1, \varepsilon, s, C_4 + 1)$ to obtain
+  $N_{\mathrm{conc}}$ and $\kappa_{\mathrm{conc}}$;
+  \item Theorem~\ref{thm:DP-energy}(c) with $(d, D_1, A, \delta)$ to obtain
+  $N_{\mathrm{DP}}$ and $\kappa_{\mathrm{DP}}$;
+  \item Proposition~\ref{prop:good} with $(d, D_1, \varepsilon'')$ where
+  $\varepsilon'' := \frac{\varepsilon}{12k}$ to obtain $N_{\mathrm{good}}$ and
+  $\kappa_{\mathrm{good}}$.
+\end{itemize}
+Fix
+\[
+  \kappa := \min\Bigl\{\kappa_{\mathrm{conc}},\; \frac{1}{2}\kappa_{\mathrm{DP}},\;
+    \frac{1}{2}\kappa_{\mathrm{good}},\; 1\Bigr\} > 0,
+\]
+\begin{align*}
+  N_* &:= \max\Bigl\{N_{\mathrm{conc}},\; N_{\mathrm{DP}},\; N_{\mathrm{good}}, \\
+      &\qquad\qquad \Bigl\lceil \frac{12k}{\varepsilon} \Bigr\rceil,\;
+                    2(\delta_g + 3k) + 1\Bigr\}, \\
+  B'(d, D) &:= 2 N_*.
+\end{align*}
+Suppose for contradiction that $T \subset L$ satisfies $|T| \ge B'(d, D)$ and
+$\frac{1}{|T|}\sum_{t \in T} \hhat_g(t) \le \kappa \max\{1, \hcrit(g)\}$.
+Since $|T| \ge N_{\mathrm{conc}}$ and $\kappa \le \kappa_{\mathrm{conc}}$,
+Proposition~\ref{prop:conc} applied to $S(L)$ yields
+\begin{equation}\label{eq:step2-conc}
+  \hcrit(g) \ge C_4 + 1 \ge 1
+  \qquad\text{and}\qquad
+  \sum_{v \in S(L)} r_v \lcrit{v}(g) < \varepsilon\, \hcrit(g).
+\end{equation}
+Define the pruned subset
+\[
+  T' := \bigl\{t \in T : \hhat_g(t) \le 2\kappa\, \hcrit(g)\bigr\} \subset L.
+\]
+By Markov's inequality, $|T'| \ge |T|/2 \ge N_*$, and the average height satisfies
+\[
+  \frac{1}{|T'|}\sum_{t \in T'} \hhat_g(t)
+  \le 2\kappa\,\hcrit(g)
+  \le \min\{\kappa_{\mathrm{DP}}, \kappa_{\mathrm{good}}\}\,\hcrit(g).
+\]
+
+Now descend from $L$ to the dynamically generated field
+$L_0 := \QQ(b_{d-2}, \dots, b_0, T') \subseteq L$. Then $[L_0:\QQ] \le D_1$,
+$g \in L_0[z]$, $T' \subset L_0$, and since $S(L)$ is precisely the preimage of $S(L_0)$
+in $M_L$,~\eqref{eq:step2-conc} transfers identically to $L_0$:
+\begin{align*}
+  \sum_{v \in S(L_0)} r_v \lcrit{v}(g) &< \varepsilon\, \hcrit(g), \\
+  L_{\mathrm{tame}} := \sum_{v \in M_{L_0}^0 \setminus S_d} r_v \lcrit{v}(g)
+  &> (1 - \varepsilon)\hcrit(g).
+\end{align*}
+Because $2\kappa \le 2$, Lemma~\ref{lem:field-desc-gen} (with $\mu = 2$) gives
+\begin{equation}\label{eq:step2-dk}
+  d_{L_0} \le \Lambda\, \hcrit(g) + C_3.
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 3 (Deep slice of $T'^{4k}$).}
+Applying Theorem~\ref{thm:DP-energy}(c) to $T' \subset L_0$ yields a $\delta$-slice
+$\Sigma$ of tame bad places in $M_{L_0}^0 \setminus S_d$ such that at every $v \in \Sigma$,
+at least $\tau |T'|^4$ pairwise distinct quadruples $(a, b, c, e) \in (T')^4$ satisfy
+$\log\left|\frac{(a - c)(e - b)}{(c - e)(b - a)}\right|_v > A\, g_v$ and
+$e^{(3/4)g_v} < |a - c|_v \le e^{g_v}$ (hence $N_v \le r_v g_v$). For each bad place
+$v \in M_{L_0}^0 \setminus S_d$ and each $\vec{x} = (a_i, b_i, c_i, e_i)_{i=1}^k \in (T')^{4k}$,
+set $\chi_v(\vec{x}) = 1$ if some $i \in \{1, \dots, k\}$ gives such a witnessing
+quadruple at $v$, and $\chi_v(\vec{x}) = 0$ otherwise. At every $v \in \Sigma$,
+independence of the $k$ blocks gives
+$\frac{1}{|T'|^{4k}}\sum_{\vec{x}} (1 - \chi_v(\vec{x})) \le (1 - \tau)^k \le \varepsilon'$.
+Setting $F(\vec{x}) := \sum_{v \in M_{L_0}^0 \setminus S_d} r_v \chi_v(\vec{x}) g_v \le L_{\mathrm{tame}}$,
+\[
+  \frac{1}{|T'|^{4k}}\sum_{\vec{x} \in (T')^{4k}} F(\vec{x})
+  \ge \delta(1 - \varepsilon') L_{\mathrm{tame}}
+  > (1 - \varepsilon^2) L_{\mathrm{tame}}.
+\]
+Hence $T_2 := \{\vec{x} \in (T')^{4k} : F(\vec{x}) \ge (1 - \varepsilon)L_{\mathrm{tame}}\}$
+satisfies $|T_2| > (1 - \varepsilon)|T'|^{4k}$.
+
+\medskip
+\noindent\textbf{Step 4 (Selecting a good tuple off $Z$).}
+Let $T_1 \subset (T')^{4k}$ be the set of tuples $\vec{x} = (a_i, b_i, c_i, e_i)_{i=1}^k$
+such that for every $1 \le i \le k$, all six pairwise differences among
+$a_i, b_i, c_i, e_i$ are nonzero and satisfy
+$(d - 1)\sum_{v \in S_0} r_v |\log|u - w|_v| \le \frac{\varepsilon}{8}\hcrit(g)$ (note
+that $\varepsilon'' = \frac{\varepsilon}{12k} \le \frac{\varepsilon}{8}$). By
+Proposition~\ref{prop:good} applied to $T'$ and $|T'| \ge 12k/\varepsilon$, each of the
+$6k$ pairs fails coincidence or goodness on at most $(1/|T'| + \varepsilon'')|T'|^{4k} \le \frac{\varepsilon}{6k}|T'|^{4k}$
+tuples, so $|T_1| \ge (1 - \varepsilon)|T'|^{4k}$ and $W := T_1 \cap T_2$ satisfies
+$|W| > (1 - 2\varepsilon)|T'|^{4k}$.
+
+Averaging over $(\vec{a}, \vec{b}, \vec{c}) \in (T')^{3k}$ yields a triple
+$(\vec{a}, \vec{b}, \vec{c})$ with at least $(1 - 2\varepsilon)|T'|^k \ge \frac{1}{2}|T'|^k$
+completions $\vec{e} \in (T')^k$ in $W$; in particular $a_i, b_i, c_i$ are pairwise
+distinct for every $i$. By Proposition~\ref{prop:avoidZ}(b) and
+$|T'| > 2(\delta_g + 3k)$, at most $(\delta_g + 3k)|T'|^{k-1} < \frac{1}{2}|T'|^k$
+vectors $\vec{e}$ fail to give $P(\vec{e}) \in (H \setminus Z)(L_0)$ with nonzero
+coordinates. Fix a surviving $\vec{e}$, and set $\vec{x} := (\vec{a}, \vec{b}, \vec{c}, \vec{e}) \in W$,
+$P := P(\vec{e}) \in (H \setminus Z)(L_0)$, and
+$S_{\vec{x}} := \{v \in M_{L_0}^0 \setminus S_d : \chi_v(\vec{x}) = 1\}$.
+
+\medskip
+\noindent\textbf{Step 5 (Local height and radical accounting).}
+Write $\eta_v(P) := \log\max\{|x_1|_v, |m_1 - x_1|_v, \dots, |x_k|_v, |m_k - x_k|_v, |M|_v\}$
+and $\rad_v(P) := N_v$ if $v \in I_{L_0}(P)$ and $0$ otherwise. Set
+\begin{align*}
+  A_{i, 1} &:= \frac{x_i}{m_i} = \frac{(a_i - c_i)(e_i - b_i)}{(c_i - e_i)(b_i - a_i)}, \\
+  A_{i, 2} &:= \frac{m_i - x_i}{m_i} = \frac{(a_i - e_i)(b_i - c_i)}{(c_i - e_i)(b_i - a_i)},
+\end{align*}
+where $A_{i,1} + A_{i,2} = 1$ by the Pl\"ucker identity (certified in Lean~4 as
+\texttt{plucker\_identity}). Since $\vec{x} \in T_1$, each of the four factors in $A_{i,j}$
+satisfies the $(\varepsilon/8)$-goodness bound on $S_0$, so
+\begin{equation}\label{eq:Aij-good}
+  (d - 1)\sum_{v \in S_0} r_v \bigl|\log|A_{i, j}|_v\bigr| \le \frac{\varepsilon}{2}\hcrit(g)
+  \qquad (1 \le i \le k,\; j \in \{1, 2\}).
+\end{equation}
+Partition $M_{L_0}$ into four disjoint regions:
+\begin{align*}
+  S_1(L_0), &\qquad
+  S_{\mathrm{main}} := S_{\vec{x}} \setminus S_1(L_0), \\
+  S_4 := \bigl(M_{L_0}^0 \setminus (S_d \cup S_{\vec{x}} \cup S_1(L_0))\bigr)_{\mathrm{bad}}, &\qquad
+  S_{23} := S_0 \setminus S_1(L_0).
+\end{align*}
+We lower-bound $\sum_v \bigl(r_v \eta_v(P) - (1 + \varepsilon)\rad_v(P)\bigr)$ on each region:
+\begin{itemize}
+  \item \emph{On $S_1(L_0)$:} $\eta_v(P) \ge \log|M|_v$ at every $v \in S_1(L_0)$, so
+  $\sum_{v \in S_1(L_0)} r_v \eta_v(P) \ge \sum_{v \in S_1(L_0)} r_v \log|M|_v$
+  and the product formula gives $\sum_{v \in S_1(L_0)} r_v \log|M|_v = 0 \ge -\log M$, while
+  $\sum_{v \in S_1(L_0)} \rad_v(P) \le \log M + \sum_{j=1}^k \log m_j$.
+  Hence $S_1(L_0)$ contributes at least $-3\log M - 2\sum_{j=1}^k \log m_j$.
+  \item \emph{On $S_4$:} Since $v \notin S_1(L_0)$, $|M|_v = 1$ so $\eta_v(P) \ge 0$.
+  By Lemma~\ref{lem:mc-local}(a)~\eqref{eq:Nv-bound}, $N_v \le d\, r_v g_v$. Because $S_4$
+  is disjoint from the $(1 - \varepsilon)$-slice $S_{\vec{x}}$,
+  $\sum_{v \in S_4} r_v g_v \le \varepsilon L_{\mathrm{tame}} \le \varepsilon \hcrit(g)$,
+  so $S_4$ contributes at least $-(1 + \varepsilon) d \varepsilon\, \hcrit(g)$.
+  \item \emph{On $S_{23} \subset S_0 \setminus S_1(L_0)$:} Here $|m_i|_v = |M|_v = 1$, so
+  $\eta_v(P) \ge 0$. If $v \in I_{L_0}(P)$, some $A_{i, j} \in L_0^\times$ is not a
+  $v$-unit, whence $N_v \le r_v |\log|A_{i,j}|_v|$. Summing over $i, j$ and
+  using~\eqref{eq:Aij-good} yields
+  $\sum_{v \in S_{23}} \rad_v(P) \le \frac{k\varepsilon}{d - 1}\hcrit(g) \le k\varepsilon\hcrit(g)$,
+  so $S_{23}$ contributes at least $-(1 + \varepsilon) k \varepsilon\, \hcrit(g)$.
+  \item \emph{On $S_{\mathrm{main}} = S_{\vec{x}} \setminus S_1(L_0)$:} At each
+  $v \in S_{\mathrm{main}}$, a witnessing index $i$ gives
+  $\eta_v(P) \ge \log|x_i|_v = \log|A_{i,1}|_v > A g_v$ (since $|m_i|_v = 1$) and
+  $\rad_v(P) \le N_v \le r_v g_v$. By~\eqref{eq:step2-conc},
+  $\sum_{v \in S_{\mathrm{main}}} r_v g_v \ge (1 - \varepsilon)L_{\mathrm{tame}} - \varepsilon\hcrit(g) \ge ((1 - \varepsilon)^2 - \varepsilon)\hcrit(g) \ge (1 - 3\varepsilon)\hcrit(g)$,
+  so $S_{\mathrm{main}}$ contributes at least $(A - 1 - \varepsilon)(1 - 3\varepsilon)\hcrit(g)$.
+\end{itemize}
+By~\eqref{eq:eps-step1} and $\varepsilon \le 1/8$ (certified in Lean~4 as
+\texttt{vojta\_four\_region\_accounting}),
+\[
+  (A - 1 - \varepsilon)(1 - 3\varepsilon) - (1 + \varepsilon)\varepsilon(d + k)
+  \ge A - 1 - \varepsilon(3A + 2d + 2k)
+  \ge A - 2,
+\]
+whence
+\begin{equation}\label{eq:step5-lower}
+  h(P) - (1 + \varepsilon)\rad_{L_0}(P)
+  \ge (A - 2)\hcrit(g) - 3\log M - 2\sum_{j=1}^k \log m_j.
+\end{equation}
+
+\medskip
+\noindent\textbf{Step 6 (Contradiction and Dynamical Lang conclusion).}
+Combining~\eqref{eq:step5-lower} with Proposition~\ref{prop:vojta-abcd}~\eqref{eq:star}
+over $L_0$ and~\eqref{eq:step2-dk} yields
+\[
+  (A - 2)\hcrit(g) - 3\log M - 2\sum_{j=1}^k \log m_j
+  \le (1 + \varepsilon) d_{L_0} + C
+  \le 2\Lambda\, \hcrit(g) + 2 C_3 + C,
+\]
+so $(A - 2 - 2\Lambda)\hcrit(g) \le C_4$. Since $A = 2\Lambda + 3$ gives
+$A - 2 - 2\Lambda = 1$, this forces $\hcrit(g) \le C_4$, contradicting~\eqref{eq:step2-conc}
+(certified in Lean~4 as \texttt{vojta\_discriminant\_absorption}). Thus
+$|T| < B'(d, D)$, proving the finite-set bound of Theorem~\ref{thm:main-lang} (and
+Theorem~\ref{thm:main-ub}).
+
+Finally, let $P \in K \setminus \PrePer(f, K)$ be any non-preperiodic point, and put
+$B' := B'(d, D)$. If $\hhat_f(P) < d^{-B'}\kappa(d, D)\max\{1, \hcrit(f)\}$, then the
+forward orbit $T := \{P, f(P), \dots, f^{B'}(P)\} \subset K$ consists of $B' + 1$ pairwise
+distinct points in $K$ with average canonical height
+\[
+  \frac{1}{B'(d,D) + 1}\sum_{j=0}^{B'(d,D)} d^j \hhat_f(P)
+  \le d^{B'(d,D)} \hhat_f(P)
+  < \kappa(d, D)\max\{1, \hcrit(f)\}
+\]
+(using $\sum_{j=0}^{B'} d^j \le (B' + 1) d^{B'}$, certified in Lean~4 as
+\texttt{dynamical\_lang\_orbit\_bound}), contradicting $|T| \le B'(d, D)$. This proves
+\eqref{eq:lang-pt}. Since $\hcrit(f) \asymp_d h_{\mathcal{M}_d}(f)$ by~\cite[Theorem~1]{Ingram2018},
+the moduli-height bound follows immediately.
+\end{proof}
+
+\begin{remark}[Independence from the coefficient $1 + \varepsilon$]\label{rem:kappa-freedom}
+As in~\cite[Remark~6.1]{Pham2026UnicriticalVojta}, Steps~5--6 require only that $A$
+exceed $\kappa_1 + \kappa_2 \Lambda + 2$. Thus Theorems~\ref{thm:main-ub}
+and~\ref{thm:main-lang} hold under any weaker uniform inequality
+$h(P) \le \kappa_1 \rad_F(P) + \kappa_2 d_F + C(n, D)$ on $(H \setminus Z_{n,D})(F)$ in
+which $\kappa_1, \kappa_2$ are independent of $n$: simply set
+$m_0 := \max\{4, 2\lceil \kappa_1 + \kappa_2 \Lambda + 3 \rceil\}$.
+\end{remark}
+
+
+% ============================================================================
+\section{Parameters, Non-Unicritical Examples, and Formal Verification}\label{sec:numerics}
+% ============================================================================
+
+\subsection{Explicit Depth, Density, and Energy-Deficit Parameters}
+Table~\ref{tab:gen-params} records the monic-centered degree bound $D_1 = (d-1)D$, the
+discriminant slopes $\Lambda_0 = D_1(D_1-1)d\lfloor \log_2 D_1 \rfloor$ (Theorem~\ref{thm:main-ub})
+and $\Lambda_2 = D_1(D_1-1)\max\{d, 3\}\lfloor \log_2 D_1 \rfloor$ (Theorem~\ref{thm:main-lang}),
+the required depth $m_0 = 4\Lambda_0 + 8$, the local cross-ratio gain $A = m_0/2 - 1$,
+and the explicit density $\tau^{-1} = 4(2d-3)d^{m_0+2}$ and energy deficit
+$\eta_0^{-1} = 64(2d-3)^2 d^{3m_0+4}$ from Theorem~\ref{thm:DP-energy}.
+
+\begin{table}[ht]
+\centering
+\caption{Representative parameters for general degree-$d$ polynomials over fields
+$[K:\QQ] \le D$ (preperiodic slope $\Lambda_0$, Dynamical Lang slope $\Lambda_2$, and
+preperiodic depth $m_0 = 4\Lambda_0 + 8$).}
+\label{tab:gen-params}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$(d, D)$ & $D_1$ & $\Lambda_0$ & $\Lambda_2$ & $m_0$ & $A$ &
+  $\log_{10}(\tau^{-1})$ & $\log_{10}(\eta_0^{-1})$ \\
+\midrule
+$(2, 1)$ & $1$ & $0$   & $0$   & $8$   & $3$   & $3.61$   & $10.24$ \\
+$(2, 2)$ & $2$ & $4$   & $6$   & $24$  & $11$  & $8.43$   & $24.68$ \\
+$(2, 3)$ & $3$ & $12$  & $18$  & $56$  & $27$  & $18.06$  & $53.58$ \\
+$(3, 1)$ & $2$ & $6$   & $6$   & $32$  & $15$  & $17.30$  & $50.47$ \\
+$(3, 2)$ & $4$ & $72$  & $72$  & $296$ & $147$ & $143.26$ & $428.35$ \\
+$(4, 1)$ & $3$ & $24$  & $24$  & $104$ & $51$  & $65.12$  & $193.46$ \\
+$(5, 1)$ & $4$ & $120$ & $120$ & $488$ & $243$ & $343.94$ & $1029.58$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Worked Non-Unicritical Example: Resolving the Cubic Obstruction}
+Return to the cubic obstruction $f(z) = z^3 + A z^2$ of~\cite[Example~7.3]{Pham2026UnicriticalVojta}
+at a tame prime $p \ge 5$ with $|A|_p = p^k$ ($k \ge 1$, so $g_p = k\log p$). Its monic
+centered conjugate is $g(w) = w^3 - \frac{A^2}{3}w + \frac{2A^3}{27} + \frac{A}{3}$, for
+which $\log M_p(g) = k\log p = \lcrit{p}(g)$. The two critical points $c_1 = 0$ (fixed,
+$\lhat_p(0) = 0$) and $c_2 = -\frac{2}{3}A$ (escaping, $\lhat_p(c_2) = g_p$) have unequal
+escape rates. At level $m_0 \ge 1$, the unique component $U_0 \subset E_{m_0}$ containing
+$0$ has multiplicity $d_{U_0} = 2^{m_0}$ and radius exponent
+$r_{U_0, U_0} = 2^{-(m_0 - 1)} - 1 \to -1$ (trapping $D(0, |A|_p^{-1})$ inside a single
+component for all $m_0$). Nevertheless, Theorem~\ref{thm:DP-energy} resolves this
+obstruction quantitatively:
+\begin{itemize}
+  \item Concentrating all mass of $T$ on $U_0$ ($K_{U_0} = 1$) yields exact Frostman
+  energy $\psi(\Sigma_{m_0}, \vec{k}) = 2^{-m_0} - (2^{-(m_0-1)} - 1) = 1 - 2^{-m_0} \ge \frac{1}{2}$,
+  massively exceeding $\eta_0(3, m_0)$ and forcing $\log d_p(T) \ll -g_p$ via
+  Proposition~\ref{prop:local-DP}.
+  \item On the remaining components of $E_{m_0}$, the Berkovich Lyapunov--Schwarz bound
+  (Lemma~\ref{lem:lyap-schwarz}) guarantees $\mu_p$-mass at least $\frac{1}{3}$ on disks
+  of radius $\le e^{(1 - m_0/2)g_p}$ (in fact, the exact level-$m_0$ tree computation for
+  $m_0 = 1, 2, 3, 4$ verifies $Q(\Sigma_{m_0}, \vec{l}) \ge 2\tau_0$ and exact Frostman
+  row sums $\sum_{B'} d_{B'} r_{B,B'} = 1$ at every disk).
+\end{itemize}
+
+\subsection{Exact-Arithmetic Python Suite and Pure Core Lean~4.33.1 Certification}
+Two machine-checkable companion artifacts accompany this paper:
+\begin{enumerate}[label=\textup{(\arabic*)}]
+  \item \emph{Exact-arithmetic Python verification suite (\texttt{anc/verify\_general\_poly.py},
+  standard library only):} Across 3 suites (\textbf{126,599 exact rational checks, 0 failures},
+  runtime $3.5\,\mathrm{s}$):
+  \begin{itemize}
+    \item \emph{Suite~1 (116,405 checks):} Verifies~\eqref{eq:exact-psi}, the exact
+    finite-$m$ convergence identity, the ultrametric tree-integral
+    decomposition~\eqref{eq:tree-integral}, and the Cauchy--Schwarz merger
+    jump~\eqref{eq:merger-jump} across 1,421 random balanced ultrametric structures and
+    2,622 partition mergers (1,253 strict positive jumps up to $0.4630$), plus
+    Example~\ref{ex:looper-p18} and Lemma~\ref{lem:compact-W}(a) on 200 expanded matrices.
+    \item \emph{Suite~2 (6,564 checks):} Computes exact analytic level-$m_0$ disk trees of
+    $z^3 + Az^2$ ($m_0 = 1, 2, 3, 4$), checks the critical-point-safe maximum modulus
+    bound~\eqref{eq:berk-schwarz} directly over $\QQ_p$ ($p \in \{5, 7, 11\}$) on
+    $z^3 + Az^2$, bicritical cubics $z^3 - 3a^2 z + b$, and asymmetric quartics
+    $z^4 - 2a^2 z^2 + b_1 z$, tests Markov-tail sharpness for $2 \le d \le 10$, and
+    verifies monic centered conjugation identities.
+    \item \emph{Suite~3 (3,630 checks):} Verifies exact rational field descent $\Lambda_0, \Lambda_2$,
+    depth $m_0$, cross-ratio gain $A$, deficit $\eta_0$, and 4-region Vojta absorption
+    across $(d, D) \in \{2,3,4,5\} \times \{1,2,3,4\}$, plus 500 random parameter budgets
+    for Proposition~\ref{prop:conc} and 300 random budgets for Theorem~\ref{thm:DP-energy}(c)
+    and Proposition~\ref{prop:good}.
+  \end{itemize}
+  \item {\sloppy\emph{Pure core Lean~4.33.1 formalization (\texttt{lean/GeneralPolyUniformity.lean}):}
+  Compiles cleanly under \texttt{leanprover/lean4:v4.33.1} with zero external imports,
+  zero \texttt{sorry}, zero warnings, and standard core axioms
+  (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) only. It formally
+  certifies 15~main theorems (and 8~helper lemmas): the two-disk, strict non-proportional,
+  and general $q$-disk Cauchy--Schwarz Merger-LSC energy drop
+  ({\small\texttt{cauchy\_\allowbreak schwarz\_\allowbreak merger\_\allowbreak two}},
+  {\small\texttt{cauchy\_\allowbreak schwarz\_\allowbreak merger\_\allowbreak strict}},
+  {\small\texttt{cauchy\_\allowbreak schwarz\_\allowbreak merger\_\allowbreak general}}),
+  the explicit $L^1$ quadratic deficit
+  ({\small\texttt{explicit\_\allowbreak l1\_\allowbreak quadratic\_\allowbreak deficit}}),
+  Example~\ref{ex:looper-p18}
+  ({\small\texttt{looper\_\allowbreak p18\_\allowbreak continuity\_\allowbreak counterexample}}),
+  the 4-line Subclaim~(28) proof
+  ({\small\texttt{subclaim28\_\allowbreak row\_\allowbreak equality}}),
+  the Lyapunov--Schwarz Markov-tail bound
+  ({\small\texttt{lyapunov\_\allowbreak markov\_\allowbreak tail\_\allowbreak bound}}),
+  the equilibrium quadruple lower bound
+  ({\small\texttt{quadruple\_\allowbreak equilibrium\_\allowbreak lower\_\allowbreak bound}}),
+  the ultrametric cross-ratio gain and Pl\"ucker identities
+  ({\small\texttt{cross\_\allowbreak ratio\_\allowbreak gain\_\allowbreak identity}},
+  {\small\texttt{plucker\_\allowbreak identity}}),
+  the 4-region Vojta and discriminant-absorption contradiction algebra
+  ({\small\texttt{vojta\_\allowbreak four\_\allowbreak region\_\allowbreak accounting}},
+  {\small\texttt{vojta\_\allowbreak discriminant\_\allowbreak absorption}}),
+  the negative slopes of Proposition~\ref{prop:conc} and Theorem~\ref{thm:DP-energy}(c)
+  ({\small\texttt{repaired\_\allowbreak prop41\_\allowbreak negative\_\allowbreak slope}},
+  {\small\texttt{global\_\allowbreak dp\_\allowbreak negative\_\allowbreak slope}}),
+  and the Dynamical Lang forward-orbit height bound
+  ({\small\texttt{dynamical\_\allowbreak lang\_\allowbreak orbit\_\allowbreak bound}}).\par}
+\end{enumerate}
+
+
+\begin{thebibliography}{99}
+
+\bibitem{BakerRumely2010}
+M.~Baker and R.~Rumely,
+\emph{Potential Theory and Dynamics on the Berkovich Projective Line},
+Mathematical Surveys and Monographs, vol.~159, American Mathematical Society,
+Providence, RI, 2010.
+
+\bibitem{Benedetto2019}
+R.~L.~Benedetto,
+\emph{Dynamics in One Non-Archimedean Variable},
+Graduate Studies in Mathematics, vol.~198, American Mathematical Society,
+Providence, RI, 2019.
+
+\bibitem{BombieriGubler2006}
+E.~Bombieri and W.~Gubler,
+\emph{Heights in Diophantine Geometry},
+New Mathematical Monographs, vol.~4, Cambridge University Press, Cambridge, 2006.
+
+\bibitem{DeMarcoRumely2007}
+L.~DeMarco and R.~Rumely,
+\emph{Transfinite diameter and the resultant},
+J.~Reine Angew.\ Math.\ \textbf{611} (2007), 145--161.
+
+\bibitem{DoyleHindes2024}
+J.~R.~Doyle and W.~Hindes,
+\emph{Unicritical polynomials over $abc$-fields: From uniform boundedness to dynamical
+Galois groups},
+arXiv:2408.14657, 2024.
+
+\bibitem{HindrySilverman2000}
+M.~Hindry and J.~H.~Silverman,
+\emph{Diophantine Geometry: An Introduction},
+Graduate Texts in Mathematics, vol.~201, Springer, New York, 2000.
+
+\bibitem{Ingram2012}
+P.~Ingram,
+\emph{A finiteness result for post-critically finite polynomials},
+Int.\ Math.\ Res.\ Not.\ IMRN (2012), no.~3, 524--543.
+
+\bibitem{Ingram2018}
+P.~Ingram,
+\emph{The critical height is a moduli height},
+Duke Math.~J.\ \textbf{167} (2018), no.~7, 1311--1346.
+
+\bibitem{Looper2019MathAnn}
+N.~R.~Looper,
+\emph{A lower bound on the canonical height for polynomials},
+Math.\ Ann.\ \textbf{373} (2019), no.~3--4, 1057--1074.
+
+\bibitem{Looper2019Inv}
+N.~R.~Looper,
+\emph{Dynamical uniform boundedness and the $abc$-conjecture},
+Invent.\ Math.\ \textbf{225} (2021), no.~1, 1--44 (arXiv:1901.04385).
+
+\bibitem{Looper2021}
+N.~R.~Looper,
+\emph{The Uniform Boundedness and Dynamical Lang Conjectures for polynomials},
+arXiv:2105.05240v3, December 2025, accepted for publication in
+\emph{Algebra \& Number Theory}.
+
+\bibitem{MortonSilverman1994}
+P.~Morton and J.~H.~Silverman,
+\emph{Rational periodic points of rational functions},
+Int.\ Math.\ Res.\ Not.\ (1994), no.~2, 97--110.
+
+\bibitem{OpenAIVojta2026}
+OpenAI,
+\emph{Vojta's conjecture and strong Bombieri--Lang},
+Preprint, December 11, 2026, \url{https://github.com/openai/math}.
+
+\bibitem{Pham2026Unicritical}
+M.~K.~Pham,
+\emph{Explicit complete classification of rational preperiodic points of $z^d + c$ and
+tower-free spectral height bounds},
+Hexagon preprint \texttt{2612.03208v1}, December 2026.
+
+\bibitem{Pham2026UnicriticalVojta}
+M.~K.~Pham,
+\emph{Degree-uniform boundedness and Dynamical Lang bounds for unicritical polynomials
+from Vojta's conjecture},
+Hexagon preprint \texttt{2612.04762v1}, December 2026.
+
+\bibitem{Serre1979}
+J.-P.~Serre,
+\emph{Local Fields},
+Graduate Texts in Mathematics, vol.~67, Springer, New York, 1979.
+
+\bibitem{Silverman2007}
+J.~H.~Silverman,
+\emph{The Arithmetic of Dynamical Systems},
+Graduate Texts in Mathematics, vol.~241, Springer, New York, 2007.
+
+\bibitem{Vojta1998}
+P.~Vojta,
+\emph{A more general $abc$ conjecture},
+Int.\ Math.\ Res.\ Not.\ (1998), no.~21, 1103--1116.
+
+\bibitem{Zhang2026}
+R.~Zhang,
+\emph{Dynamical uniform boundedness for unicritical polynomials},
+arXiv:2609.13431, October 2026.
+
+\end{thebibliography}
+
+\end{document}
